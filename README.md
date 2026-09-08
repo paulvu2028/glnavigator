@@ -34,7 +34,13 @@ question ──> hybrid search (RRF fusion) ──> context ──> local LLM �
 Requirements: Linux/macOS, ~10 GB free disk, 8 GB+ RAM.
 
 1. Install [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com)
-2. Pull the models:
+2. Start the Ollama server (if not already running as a service):
+
+   ```sh
+   ollama serve &
+   ```
+
+3. Pull the models:
 
    ```sh
    ollama pull qwen2.5:7b
