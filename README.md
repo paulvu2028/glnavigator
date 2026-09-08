@@ -1,0 +1,111 @@
+# Grand Line Navigator
+
+An AI assistant for the One Piece Card Game (OPTCG). Ask questions about cards, rules
+interactions, and effects, and get answers grounded in the real card database with
+citations back to card IDs.
+
+Phase 1 of a three-phase project:
+
+1. **Card knowledge base + RAG chat** (this phase): full card database, hybrid
+   keyword + semantic search, retrieval-augmented chat with a local LLM
+2. Agentic deck coach: paste a decklist, get analysis; describe a strategy, get a deck
+3. Meta intelligence: tournament decklist ingestion, meta reports, matchup coach
+
+## How it works
+
+```
+snapshot.json ──> ingest ──> SQLite (cards, FTS5 keyword index)
+   (optcgapi.com)  │            │
+                    └──> Ollama embeddings ──> ChromaDB (semantic index)
+                                                   │
+question ──> hybrid search (RRF fusion) ──> context ──> local LLM ──> cited answer
+```
+
+- **Hybrid retrieval**: exact card names and keywords are best found with full-text
+  search (SQLite FTS5); conceptual questions like "cards that punish rested characters"
+  need semantic search (vector embeddings). Results are merged with
+  [reciprocal rank fusion](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf).
+- **Local first**: the LLM and embedding models run locally via Ollama, so there is no
+  API key and no cost. The provider layer is swappable (`GLN_LLM_PROVIDER`) so a cloud
+  model can be dropped in later without touching the rest of the code.
+
+## Setup
+
+Requirements: Linux/macOS, ~10 GB free disk, 8 GB+ RAM.
+
+1. Install [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com)
+2. Pull the models:
+
+   ```sh
+   ollama pull qwen2.5:7b
+   ollama pull nomic-embed-text
+   ```
+
+3. Download the card snapshot from
+   [optcg-data](https://github.com/Riccardo-Preto/optcg-data) (generated from
+   [optcgapi.com](https://optcgapi.com)) into `data/raw/snapshot.json`
+4. Build the database and vector index:
+
+   ```sh
+   uv run glnavigator ingest
+   ```
+
+## Usage
+
+```sh
+uv run glnavigator chat                          # interactive RAG chat
+uv run glnavigator search "cheap red blocker" -k 5
+uv run glnavigator search "rush" --color red --type character --cost-max 3
+uv run glnavigator ingest --no-embed             # rebuild SQLite only
+uv run pytest                                    # run tests
+```
+
+Example questions for chat:
+
+- "How does Kalgara's On Play ability interact with blockers?"
+- "What events can I use to counter a 9000 power attack?"
+- "Explain what Banish does"
+
+## Configuration
+
+| Environment variable | Default | Purpose |
+|---|---|---|
+| `GLN_DATA_DIR` | `<repo>/data` | Where the database and vector store live |
+| `GLN_LLM_PROVIDER` | `ollama` | LLM backend (`ollama` today, cloud providers later) |
+| `GLN_LLM_MODEL` | `qwen2.5:7b` | Chat model |
+| `GLN_EMBED_MODEL` | `nomic-embed-text` | Embedding model |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama server address |
+
+## Data notes and known limitations
+
+- Cards come from a community API; DON!! cards are excluded (they carry no
+  searchable rules text).
+- The API represents multiple sub-types as a single space-separated string
+  (for example `Animal Straw Hat Crew`). That raw string is searchable but not
+  yet split into a structured list; that lands with the Phase 2 deck tooling.
+- Leader cards lack a Life value in this data source; a future enrichment pass
+  can pull that from the official Bandai cardlist.
+- Market prices are community estimates and change often.
+
+## Project structure
+
+```
+src/glnavigator/
+  config.py            paths, model names, env overrides
+  ingest/cards.py      snapshot parsing, cleaning, loading
+  db/cards.py          SQLite schema, FTS5 keyword search, formatting
+  db/vectors.py        ChromaDB vector store, Ollama embeddings, incremental sync
+  retrieve/hybrid.py   reciprocal rank fusion over keyword + semantic results
+  llm/provider.py      provider abstraction (Protocol) with Ollama implementation
+  cli.py               ingest / search / chat commands
+tests/                 unit tests for cleaning, fusion, formatting
+```
+
+## Data sources
+
+- [optcgapi.com](https://optcgapi.com) via the
+  [optcg-data](https://github.com/Riccardo-Preto/optcg-data) snapshot (card database)
+- Official Bandai cardlist and rulebook (rules reference; planned for rules ingestion)
+- [One Piece Top Decks](https://onepiecetopdecks.com) (tournament decklists, Phase 3)
+
+This is a fan-made tool and is not affiliated with or endorsed by Bandai Namco.

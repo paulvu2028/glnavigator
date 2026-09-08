@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local data: card snapshots, SQLite database, vector store
+data/
+
+# Ollama / model artifacts
+*.gguf
+
+# Testing
+.pytest_cache/

@@ -1,0 +1,28 @@
+[project]
+name = "glnavigator"
+version = "0.1.0"
+description = "Grand Line Navigator: an AI assistant for the One Piece Card Game"
+readme = "README.md"
+authors = [
+    { name = "paulv" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "chromadb>=1.5.9",
+    "httpx>=0.28.1",
+    "ollama>=0.6.2",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+glnavigator = "glnavigator.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
