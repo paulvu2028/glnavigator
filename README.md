@@ -59,12 +59,18 @@ Requirements: Linux/macOS, ~10 GB free disk, 8 GB+ RAM.
 ## Usage
 
 ```sh
-uv run glnavigator chat                          # interactive RAG chat
+uv run glnavigator chat                          # interactive RAG chat (terminal)
+uv run glnavigator serve                         # web UI at http://127.0.0.1:8000
 uv run glnavigator search "cheap red blocker" -k 5
 uv run glnavigator search "rush" --color red --type character --cost-max 3
 uv run glnavigator ingest --no-embed             # rebuild SQLite only
 uv run pytest                                    # run tests
 ```
+
+The web UI (`serve`) offers the same RAG chat in the browser, with streamed
+answers, clickable card-ID citations, and a card search view with filters
+(color, type, max cost). It listens on localhost only by default; use
+`--host`/`--port` to change that.
 
 Example questions for chat:
 
@@ -103,8 +109,11 @@ src/glnavigator/
   db/vectors.py        ChromaDB vector store, Ollama embeddings, incremental sync
   retrieve/hybrid.py   reciprocal rank fusion over keyword + semantic results
   llm/provider.py      provider abstraction (Protocol) with Ollama implementation
-  cli.py               ingest / search / chat commands
-tests/                 unit tests for cleaning, fusion, formatting
+  rag.py               shared prompt assembly (system prompt, context, history)
+  web/app.py           FastAPI app: chat SSE stream, search, health
+  web/static/          browser UI (single page, no build step)
+  cli.py               ingest / search / chat / serve commands
+tests/                 unit tests for cleaning, fusion, formatting, web API
 ```
 
 ## Data sources

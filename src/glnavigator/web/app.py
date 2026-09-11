@@ -1,0 +1,135 @@
+"""FastAPI application exposing card search and RAG chat over HTTP."""
+
+import json
+import sqlite3
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from glnavigator.config import DB_PATH, LLM_MODEL, OLLAMA_HOST
+from glnavigator.db.cards import connect, count_cards
+from glnavigator.llm.provider import LLMProvider, get_provider
+from glnavigator.rag import SYSTEM_PROMPT, build_user_content, trim_history
+from glnavigator.retrieve.hybrid import hybrid_search
+
+STATIC_DIR = Path(__file__).parent / "static"
+LLM_TIMEOUT_SECONDS = 2.0
+CHAT_QUESTION_MAX = 2000
+SEARCH_QUERY_MAX = 200
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=CHAT_QUESTION_MAX)
+    history: list[ChatMessage] = Field(default_factory=list)
+    k: int = Field(default=8, ge=1, le=25)
+
+
+def sse(payload: dict) -> str:
+    return f"data: {json.dumps(payload)}\n\n"
+
+
+def source_card(card: dict) -> dict:
+    return {
+        "id": card["id"],
+        "name": card["name"],
+        "card_type": card["card_type"],
+        "color": card.get("color"),
+        "cost": card.get("cost"),
+        "power": card.get("power"),
+        "rrf_score": card.get("rrf_score"),
+    }
+
+
+def create_app(
+    search_fn: Callable[..., list[dict]] = hybrid_search,
+    provider_factory: Callable[[], LLMProvider] = get_provider,
+    db_path: str | Path = DB_PATH,
+    ollama_host: str = OLLAMA_HOST,
+) -> FastAPI:
+    app = FastAPI(title="Grand Line Navigator", version="0.1.0")
+
+    @app.get("/")
+    def index() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/api/health")
+    def health() -> dict:
+        db_ok = Path(db_path).exists()
+        cards = 0
+        if db_ok:
+            try:
+                conn = connect(db_path)
+                try:
+                    cards = count_cards(conn)
+                finally:
+                    conn.close()
+            except sqlite3.Error:
+                cards = 0
+        db_ok = db_ok and cards > 0
+
+        llm_ok = False
+        try:
+            httpx.get(f"{ollama_host.rstrip('/')}/api/tags", timeout=LLM_TIMEOUT_SECONDS)
+            llm_ok = True
+        except httpx.HTTPError:
+            llm_ok = False
+
+        return {
+            "database": {"ok": db_ok, "cards": cards},
+            "llm": {"ok": llm_ok, "model": LLM_MODEL},
+        }
+
+    @app.get("/api/search")
+    def search(
+        q: str = Query(min_length=1, max_length=SEARCH_QUERY_MAX),
+        k: int = Query(default=10, ge=1, le=25),
+        color: str | None = None,
+        type: str | None = None,
+        cost_max: int | None = Query(default=None, ge=0, le=15),
+    ) -> dict:
+        results = search_fn(q, k=k, color=color, card_type=type, cost_max=cost_max)
+        return {"query": q, "results": results}
+
+    @app.post("/api/chat")
+    def chat(request: ChatRequest) -> StreamingResponse:
+        provider = provider_factory()
+        history = [{"role": m.role, "content": m.content} for m in request.history]
+
+        def event_stream() -> Iterator[str]:
+            cards = search_fn(request.question, k=request.k)
+            yield sse({"type": "sources", "cards": [source_card(c) for c in cards]})
+
+            messages = (
+                [{"role": "system", "content": SYSTEM_PROMPT}]
+                + history
+                + [{"role": "user", "content": build_user_content(request.question, cards)}]
+            )
+            try:
+                for token in provider.chat_stream(trim_history(messages)):
+                    yield sse({"type": "token", "text": token})
+            except ConnectionError:
+                yield sse(
+                    {
+                        "type": "error",
+                        "message": "Could not reach the LLM server. Is Ollama running?",
+                    }
+                )
+                return
+            yield sse({"type": "done"})
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    return app

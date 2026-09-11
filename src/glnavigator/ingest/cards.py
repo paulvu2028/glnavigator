@@ -12,6 +12,7 @@ from glnavigator.db.cards import (
 from glnavigator.db.vectors import get_vector_store
 
 NULLISH = frozenset({None, "", "NULL", "N/A", "-"})
+COLOR_WORDS = frozenset({"Red", "Blue", "Green", "Purple", "Black", "Yellow"})
 
 
 def clean_optional_int(value) -> int | None:
@@ -28,6 +29,15 @@ def clean_optional_str(value) -> str | None:
         return None
     text = str(value).strip()
     return text or None
+
+
+def clean_color(value) -> str | None:
+    text = clean_optional_str(value)
+    if text is None:
+        return None
+    if all(word in COLOR_WORDS for word in text.split()):
+        return text
+    return None
 
 
 def clean_price(value) -> float:
@@ -54,7 +64,7 @@ def normalize_card(raw: dict) -> dict | None:
         "id": card_id,
         "set_id": set_id,
         "name": name,
-        "color": clean_optional_str(raw.get("card_color")),
+        "color": clean_color(raw.get("card_color")),
         "card_type": card_type,
         "cost": clean_optional_int(raw.get("card_cost")),
         "power": clean_optional_int(raw.get("card_power")),

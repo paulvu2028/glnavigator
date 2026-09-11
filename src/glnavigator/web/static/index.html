@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grand Line Navigator</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: #101a2c;
+    --panel-2: #0d1524;
+    --border: #1e2a40;
+    --border-soft: #16203444;
+    --text: #e8ecf4;
+    --muted: #93a0b4;
+    --faint: #5d6b81;
+    --accent: #e3b34c;
+    --accent-soft: #e3b34c26;
+    --user-bubble: #223250;
+    --danger: #e5484d;
+    --ok: #46c98b;
+    --radius: 10px;
+    --color-red: #e5484d;
+    --color-blue: #4c8dff;
+    --color-green: #35c46f;
+    --color-purple: #a678f0;
+    --color-black: #39435414;
+    --color-yellow: #f2d24b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(1200px 500px at 70% -10%, #16233d 0%, transparent 60%),
+      radial-gradient(900px 400px at 10% 110%, #131f36 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    background: #0c14228c;
+    backdrop-filter: blur(6px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand svg { flex: none; }
+  .brand h1 {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .brand small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+  nav.tabs { display: flex; gap: 4px; margin-left: auto; }
+  .tab {
+    appearance: none;
+    background: none;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color .15s, background .15s, border-color .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: #e3b34c40;
+  }
+  .status { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--faint); }
+  .status .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--faint);
+    display: inline-block; margin-right: 5px;
+    vertical-align: 1px;
+  }
+  .status .item[data-ok="true"] .dot { background: var(--ok); }
+  .status .item[data-ok="false"] .dot { background: var(--danger); }
+  .status .item[data-ok="loading"] .dot { background: var(--accent); }
+
+  main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 24px 20px 40px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .view#chat-view.active { display: flex; flex-direction: column; height: calc(100vh - 140px); }
+
+  /* Chat */
+  #chat-log { flex: 1; overflow-y: auto; padding: 6px 2px 18px; scroll-behavior: smooth; }
+  .msg { margin: 14px 0; display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .msg-body { max-width: 78%; }
+  .msg.user .msg-body {
+    background: var(--user-bubble);
+    border: 1px solid #2c3d5f;
+    padding: 10px 16px;
+    border-radius: 16px 16px 4px 16px;
+    white-space: pre-wrap;
+  }
+  .msg.assistant .msg-body { max-width: 92%; }
+  .msg-label {
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .answer { color: var(--text); }
+  .answer p { margin: 0 0 10px; }
+  .answer p:last-child { margin-bottom: 0; }
+  .answer ul, .answer ol { margin: 4px 0 10px; padding-left: 22px; }
+  .answer li { margin: 3px 0; }
+  .answer h4 { margin: 14px 0 6px; font-size: 15px; color: #f0cd7e; }
+  .answer code {
+    font-family: var(--mono); font-size: 13px;
+    background: #0a1220; border: 1px solid var(--border);
+    padding: 1px 5px; border-radius: 5px;
+  }
+  .answer .card-ref {
+    appearance: none; font: inherit;
+    font-family: var(--mono); font-size: 12.5px;
+    color: #f0cd7e; background: var(--accent-soft);
+    border: 1px solid #e3b34c40; border-radius: 6px;
+    padding: 0 6px; cursor: pointer;
+  }
+  .answer .card-ref:hover { background: #e3b34c3d; }
+  .sources { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .sources summary {
+    cursor: pointer; padding: 7px 12px;
+    font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); background: var(--panel-2);
+    list-style: none; user-select: none;
+  }
+  .sources summary::before { content: "+ "; color: var(--faint); }
+  .sources[open] summary::before { content: "- "; }
+  .sources table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .sources td { padding: 6px 12px; border-top: 1px solid var(--border-soft); }
+  .sources .src-id { font-family: var(--mono); color: #f0cd7e; white-space: nowrap; }
+  .sources .src-name { font-weight: 600; }
+  .sources .src-meta { color: var(--muted); white-space: nowrap; }
+  .thinking { display: inline-flex; gap: 5px; padding: 8px 0; }
+  .thinking span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--faint);
+    animation: bob 1.2s infinite ease-in-out;
+  }
+  .thinking span:nth-child(2) { animation-delay: .18s; }
+  .thinking span:nth-child(3) { animation-delay: .36s; }
+  @keyframes bob { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+  .chat-error {
+    border: 1px solid #e5484d55; background: #e5484d14;
+    color: #f1a3a6; border-radius: var(--radius);
+    padding: 10px 14px; font-size: 14px;
+  }
+  .hero { text-align: center; padding: 48px 12px 20px; }
+  .hero h2 { font-family: var(--serif); font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+  .hero p { color: var(--muted); margin: 0 0 26px; }
+  .suggestions { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin: 0 auto; }
+  .suggestion {
+    appearance: none; font: inherit; text-align: left;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 16px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .suggestion:hover { border-color: #e3b34c55; background: #13203a; }
+  .composer {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .composer textarea {
+    flex: 1; resize: none; font: inherit; color: var(--text);
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 11px 14px;
+    min-height: 45px; max-height: 160px; outline: none;
+    transition: border-color .15s;
+  }
+  .composer textarea:focus { border-color: #e3b34c66; }
+  .composer textarea:disabled { opacity: .55; }
+  .btn {
+    appearance: none; font: inherit; font-weight: 600;
+    border-radius: var(--radius); border: 1px solid transparent;
+    padding: 11px 18px; cursor: pointer;
+    transition: filter .15s, opacity .15s;
+  }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn-primary { background: var(--accent); color: #211a07; }
+  .btn-primary:not(:disabled):hover { filter: brightness(1.08); }
+  .btn-ghost { background: none; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:not(:disabled):hover { color: var(--text); border-color: #2c3d5f; }
+  .hint { color: var(--faint); font-size: 12px; margin: 8px 2px 0; }
+
+  /* Search */
+  .search-bar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 18px;
+  }
+  .search-bar input[type="search"] {
+    flex: 1; min-width: 220px; font: inherit; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; outline: none;
+  }
+  .search-bar input[type="search"]:focus { border-color: #e3b34c66; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); }
+  .field select, .field input[type="number"] {
+    font: inherit; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; outline: none; min-width: 110px;
+  }
+  .field select:focus, .field input:focus { border-color: #e3b34c66; }
+  .results-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: auto; background: var(--panel-2); }
+  table.results { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
+  table.results th {
+    text-align: left; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--faint); padding: 10px 12px; border-bottom: 1px solid var(--border);
+    background: var(--panel); position: sticky; top: 0;
+  }
+  table.results td { padding: 10px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  table.results tr:last-child td { border-bottom: none; }
+  table.results tr:hover td { background: #14203a4d; }
+  .card-cell { display: flex; gap: 10px; align-items: flex-start; }
+  .card-cell img {
+    width: 52px; height: 74px; object-fit: cover; object-position: top;
+    border-radius: 5px; border: 1px solid var(--border);
+    background: #0a1220; flex: none;
+  }
+  .card-cell .name { font-weight: 600; }
+  .card-cell .cid { font-family: var(--mono); font-size: 11.5px; color: #f0cd7e; }
+  .type-pill {
+    font-size: 12px; padding: 2px 9px; border-radius: 999px;
+    background: #1b2740; border: 1px solid var(--border); white-space: nowrap;
+  }
+  .color-cell { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .color-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px #ffffff1a inset; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .effect { color: var(--muted); max-width: 340px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .empty { text-align: center; color: var(--faint); padding: 48px 12px; }
+  .searching { text-align: center; color: var(--muted); padding: 48px 12px; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    color: var(--faint); font-size: 12.5px;
+    padding: 14px 20px; text-align: center;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #233250; border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  @media (max-width: 640px) {
+    .header-inner { gap: 10px; }
+    .brand small { display: none; }
+    .status { order: 3; width: 100%; margin-left: 0; }
+    .msg-body { max-width: 94% !important; }
+    .effect { max-width: 200px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+        <circle cx="17" cy="17" r="15" stroke="#e3b34c" stroke-width="1.6"/>
+        <circle cx="17" cy="17" r="2.4" fill="#e3b34c"/>
+        <path d="M17 6.5 L19.5 14.5 L27.5 17 L19.5 19.5 L17 27.5 L14.5 19.5 L6.5 17 L14.5 14.5 Z"
+              fill="#e3b34c" fill-opacity="0.85"/>
+      </svg>
+      <h1>Grand Line Navigator<small>Your One Piece Card Game first mate</small></h1>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" id="tab-chat" role="tab" aria-selected="true" data-view="chat-view">Chat</button>
+      <button class="tab" id="tab-search" role="tab" aria-selected="false" data-view="search-view">Card Search</button>
+    </nav>
+    <div class="status" id="status" title="Service status">
+      <span class="item" id="status-db" data-ok="loading"><span class="dot"></span>DB</span>
+      <span class="item" id="status-llm" data-ok="loading"><span class="dot"></span>LLM</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="view active" id="chat-view" role="tabpanel" aria-label="Chat">
+    <div id="chat-log" aria-live="polite">
+      <div class="hero" id="hero">
+        <h2>Set sail with a cited answer</h2>
+        <p>Ask about cards, rules, and interactions. Answers are grounded in the
+           real card database, with citations back to card IDs.</p>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+    </div>
+    <div class="composer">
+      <textarea id="question" rows="1" maxlength="2000"
+                placeholder="Ask about cards, rules, interactions..." aria-label="Your question"></textarea>
+      <button class="btn btn-primary" id="send">Ask</button>
+      <button class="btn btn-ghost" id="stop" hidden>Stop</button>
+    </div>
+    <p class="hint">Runs fully local. Cited IDs like [OP01-077] are clickable.</p>
+  </section>
+
+  <section class="view" id="search-view" role="tabpanel" aria-label="Card search">
+    <form class="search-bar" id="search-form">
+      <input type="search" id="search-q" placeholder="Search cards - name, effect, keyword..." aria-label="Search query">
+      <div class="field">
+        <label for="search-color">Color</label>
+        <select id="search-color">
+          <option value="">Any</option>
+          <option>Red</option><option>Blue</option><option>Green</option>
+          <option>Purple</option><option>Black</option><option>Yellow</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="search-type">Type</label>
+        <select id="search-type">
+          <option value="">Any</option>
+          <option>Leader</option><option>Character</option>
+          <option>Event</option><option>Stage</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="search-cost">Max cost</label>
+        <input type="number" id="search-cost" min="0" max="15" placeholder="-">
+      </div>
+      <div class="field">
+        <label for="search-k">Results</label>
+        <select id="search-k">
+          <option>10</option><option selected>20</option><option>25</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit" style="align-self: flex-end;">Search</button>
+    </form>
+    <div id="search-results"></div>
+  </section>
+</main>
+
+<footer>
+  Fan-made tool, not affiliated with or endorsed by Bandai Namco.
+  Retrieval runs on SQLite + ChromaDB, answers via a local Ollama model.
+</footer>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const chatLog = $("chat-log");
+const questionBox = $("question");
+const sendBtn = $("send");
+const stopBtn = $("stop");
+let history = [];
+let streaming = false;
+let aborter = null;
+
+const SUGGESTIONS = [
+  "How does Kalgara's On Play ability interact with blockers?",
+  "What events can I use to counter a 9000 power attack?",
+  "Explain what Banish does",
+];
+
+const COLOR_MAP = {
+  Red: "var(--color-red)", Blue: "var(--color-blue)", Green: "var(--color-green)",
+  Purple: "var(--color-purple)", Black: "#8f9bb0", Yellow: "var(--color-yellow)",
+};
+
+/* ---------- tabs ---------- */
+
+for (const tab of document.querySelectorAll(".tab")) {
+  tab.addEventListener("click", () => activateTab(tab.dataset.view));
+}
+function activateTab(viewId) {
+  for (const tab of document.querySelectorAll(".tab")) {
+    const on = tab.dataset.view === viewId;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+  }
+  for (const view of document.querySelectorAll(".view")) {
+    view.classList.toggle("active", view.id === viewId);
+  }
+  history.replaceState(null, "", viewId === "chat-view" ? "#chat" : "#search");
+  if (viewId === "chat-view") questionBox.focus();
+}
+if (location.hash === "#search") activateTab("search-view");
+
+/* ---------- health ---------- */
+
+async function checkHealth() {
+  for (const id of ["status-db", "status-llm"]) $(id).dataset.ok = "loading";
+  try {
+    const res = await fetch("/api/health");
+    const h = await res.json();
+    $("status-db").dataset.ok = h.database.ok;
+    $("status-db").title = h.database.ok ? `${h.database.cards.toLocaleString()} cards indexed` : "Database missing or empty - run glnavigator ingest";
+    $("status-llm").dataset.ok = h.llm.ok;
+    $("status-llm").title = h.llm.ok ? `Ollama model: ${h.llm.model}` : "Ollama unreachable - is it running?";
+  } catch {
+    $("status-db").dataset.ok = "false";
+    $("status-llm").dataset.ok = "false";
+  }
+}
+checkHealth();
+setInterval(checkHealth, 30000);
+
+/* ---------- chat ---------- */
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function inlineMd(s) {
+  return s
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\[([A-Z]{2,4}\d{2}-\d{3}(?:_r\d+)?)\]/g,
+             '<button class="card-ref" data-card="$1">$1</button>');
+}
+
+function renderAnswer(text) {
+  const lines = escapeHtml(text).split("\n");
+  let html = "", list = null;
+  const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { closeList(); continue; }
+    if (/^[-*]\s+/.test(line)) {
+      if (list !== "ul") { closeList(); html += "<ul>"; list = "ul"; }
+      html += `<li>${inlineMd(line.replace(/^[-*]\s+/, ""))}</li>`;
+    } else if (/^\d+\.\s+/.test(line)) {
+      if (list !== "ol") { closeList(); html += "<ol>"; list = "ol"; }
+      html += `<li>${inlineMd(line.replace(/^\d+\.\s+/, ""))}</li>`;
+    } else {
+      closeList();
+      if (/^#{1,4}\s+/.test(line)) html += `<h4>${inlineMd(line.replace(/^#{1,4}\s+/, ""))}</h4>`;
+      else html += `<p>${inlineMd(line)}</p>`;
+    }
+  }
+  closeList();
+  return html;
+}
+
+function scrollChat() {
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function removeHero() {
+  const hero = $("hero");
+  if (hero) hero.remove();
+}
+
+function addUserMessage(text) {
+  const msg = el("div", "msg user");
+  const body = el("div", "msg-body");
+  body.textContent = text;
+  msg.appendChild(body);
+  chatLog.appendChild(msg);
+  scrollChat();
+}
+
+function addAssistantMessage() {
+  const msg = el("div", "msg assistant");
+  const body = el("div", "msg-body");
+  body.appendChild(el("div", "msg-label", "Navigator"));
+  const answer = el("div", "answer");
+  const thinking = el("div", "thinking");
+  for (let i = 0; i < 3; i++) thinking.appendChild(el("span"));
+  answer.appendChild(thinking);
+  body.appendChild(answer);
+  msg.appendChild(body);
+  chatLog.appendChild(msg);
+  scrollChat();
+  return { msg, body, answer, thinking };
+}
+
+function renderSources(container, cards) {
+  if (!cards.length) return;
+  const box = el("details", "sources");
+  const summary = el("summary", null, `Sources (${cards.length} cards retrieved)`);
+  box.appendChild(summary);
+  const table = el("table");
+  for (const c of cards) {
+    const row = document.createElement("tr");
+    row.innerHTML =
+      `<td class="src-id">${escapeHtml(c.id)}</td>` +
+      `<td class="src-name">${escapeHtml(c.name)}</td>` +
+      `<td class="src-meta">${escapeHtml(c.card_type)}${c.color ? ", " + escapeHtml(c.color) : ""}` +
+      `${c.cost != null ? ", cost " + c.cost : ""}</td>`;
+    row.querySelector(".src-id").addEventListener("click", () => lookupCard(c.id));
+    table.appendChild(row);
+  }
+  box.appendChild(table);
+  container.appendChild(box);
+}
+
+function setError(container, message) {
+  container.appendChild(el("div", "chat-error", message));
+}
+
+async function sendQuestion(question) {
+  streaming = true;
+  removeHero();
+  history.push({ role: "user", content: question });
+  addUserMessage(question);
+  const ui = addAssistantMessage();
+  questionBox.value = "";
+  questionBox.style.height = "auto";
+  questionBox.disabled = true;
+  sendBtn.disabled = true;
+  stopBtn.hidden = false;
+  scrollChat();
+
+  let answerText = "";
+  aborter = new AbortController();
+
+  const finalize = () => {
+    if (ui.thinking.parentNode) ui.thinking.remove();
+    if (answerText) history.push({ role: "assistant", content: answerText });
+    streaming = false;
+    aborter = null;
+    questionBox.disabled = false;
+    sendBtn.disabled = false;
+    stopBtn.hidden = true;
+    questionBox.focus();
+  };
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history: history.slice(0, -1), k: 8 }),
+      signal: aborter.signal,
+    });
+    if (!res.ok || !res.body) throw new Error(`server error ${res.status}`);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let done = false;
+    while (!done) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      let sep;
+      while ((sep = buffer.indexOf("\n\n")) >= 0) {
+        const frame = buffer.slice(0, sep).trim();
+        buffer = buffer.slice(sep + 2);
+        if (!frame.startsWith("data:")) continue;
+        const evt = JSON.parse(frame.slice(5));
+        if (evt.type === "sources") {
+          renderSources(ui.body, evt.cards);
+        } else if (evt.type === "token") {
+          if (ui.thinking.parentNode) ui.thinking.remove();
+          answerText += evt.text;
+          ui.answer.innerHTML = renderAnswer(answerText);
+          scrollChat();
+        } else if (evt.type === "error") {
+          setError(ui.body, evt.message);
+          done = true;
+        } else if (evt.type === "done") {
+          done = true;
+        }
+      }
+    }
+  } catch (err) {
+    if (err.name !== "AbortError") {
+      setError(ui.body, "Could not reach the server. Is 'glnavigator serve' still running?");
+    }
+  } finally {
+    finalize();
+  }
+}
+
+sendBtn.addEventListener("click", () => {
+  const q = questionBox.value.trim();
+  if (q && !streaming) sendQuestion(q);
+});
+questionBox.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendBtn.click();
+  }
+});
+questionBox.addEventListener("input", () => {
+  questionBox.style.height = "auto";
+  questionBox.style.height = Math.min(questionBox.scrollHeight, 160) + "px";
+});
+stopBtn.addEventListener("click", () => { if (aborter) aborter.abort(); });
+
+/* suggested prompts */
+for (const text of SUGGESTIONS) {
+  const btn = el("button", "suggestion", text);
+  btn.type = "button";
+  btn.addEventListener("click", () => sendQuestion(text));
+  $("suggestions").appendChild(btn);
+}
+
+/* card references and source ids jump to search */
+chatLog.addEventListener("click", (e) => {
+  const ref = e.target.closest(".card-ref");
+  if (ref) lookupCard(ref.dataset.card);
+});
+
+/* ---------- search ---------- */
+
+function colorDots(color) {
+  if (!color) return el("span", null, "-");
+  const wrap = el("span", "color-cell");
+  for (const word of color.split(" ")) {
+    const dot = el("span", "color-dot");
+    dot.style.background = COLOR_MAP[word] || "#8f9bb0";
+    dot.title = word;
+    wrap.appendChild(dot);
+  }
+  wrap.appendChild(el("span", null, color));
+  return wrap;
+}
+
+async function lookupCard(cardId) {
+  activateTab("search-view");
+  $("search-q").value = cardId;
+  $("search-color").value = "";
+  $("search-type").value = "";
+  $("search-cost").value = "";
+  runSearch();
+}
+
+async function runSearch() {
+  const q = $("search-q").value.trim();
+  const results = $("search-results");
+  if (!q) return;
+  const params = new URLSearchParams({ q, k: $("search-k").value });
+  if ($("search-color").value) params.set("color", $("search-color").value);
+  if ($("search-type").value) params.set("type", $("search-type").value);
+  if ($("search-cost").value !== "") params.set("cost_max", $("search-cost").value);
+
+  results.innerHTML = "";
+  results.appendChild(el("div", "searching", "Searching the Grand Line..."));
+  try {
+    const res = await fetch(`/api/search?${params}`);
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    results.innerHTML = "";
+    if (!data.results.length) {
+      results.appendChild(el("div", "empty", "No cards matched. Try broader terms."));
+      return;
+    }
+    const wrap = el("div", "results-wrap");
+    const table = el("table", "results");
+    table.innerHTML =
+      "<thead><tr><th>Card</th><th>Type</th><th>Color</th><th class='num'>Cost</th>" +
+      "<th class='num'>Power</th><th>Effect</th></tr></thead><tbody></tbody>";
+    const tbody = table.tBodies[0];
+    for (const c of data.results) {
+      const tr = document.createElement("tr");
+      const cardCell = el("td");
+      const cardInner = el("div", "card-cell");
+      if (c.image_url) {
+        const img = el("img");
+        img.src = c.image_url;
+        img.alt = c.name;
+        img.loading = "lazy";
+        img.addEventListener("error", () => img.remove());
+        cardInner.appendChild(img);
+      }
+      const idBlock = el("div");
+      idBlock.appendChild(el("div", "name", c.name));
+      idBlock.appendChild(el("div", "cid", c.id));
+      cardInner.appendChild(idBlock);
+      cardCell.appendChild(cardInner);
+      tr.appendChild(cardCell);
+      const typeCell = el("td");
+      typeCell.appendChild(el("span", "type-pill", c.card_type));
+      tr.appendChild(typeCell);
+      const colorCell = el("td");
+      colorCell.appendChild(colorDots(c.color));
+      tr.appendChild(colorCell);
+      tr.insertAdjacentHTML("beforeend",
+        `<td class="num">${c.cost != null ? c.cost : "-"}</td>` +
+        `<td class="num">${c.power != null ? c.power : "-"}</td>` +
+        `<td><div class="effect">${c.effect_text ? escapeHtml(c.effect_text) : "-"}</div></td>`);
+      tr.addEventListener("click", () => lookupCard(c.id));
+      tbody.appendChild(tr);
+    }
+    wrap.appendChild(table);
+    results.appendChild(wrap);
+  } catch {
+    results.innerHTML = "";
+    results.appendChild(el("div", "empty", "Search failed. Is 'glnavigator serve' still running?"));
+  }
+}
+
+$("search-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  runSearch();
+});
+</script>
+</body>
+</html>

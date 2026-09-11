@@ -1,4 +1,5 @@
 from glnavigator.ingest.cards import (
+    clean_color,
     clean_optional_int,
     clean_optional_str,
     clean_price,
@@ -24,6 +25,19 @@ def test_clean_optional_str():
     assert clean_optional_str(None) is None
     assert clean_optional_str("NULL") is None
     assert clean_optional_str("") is None
+
+
+def test_clean_color_accepts_single_and_dual_colors():
+    assert clean_color("Blue") == "Blue"
+    assert clean_color("Blue Black") == "Blue Black"
+    assert clean_color("  Red  ") == "Red"
+
+
+def test_clean_color_rejects_non_color_garbage():
+    assert clean_color("Character") is None
+    assert clean_color("Red Character") is None
+    assert clean_color(None) is None
+    assert clean_color("NULL") is None
 
 
 def test_clean_price():

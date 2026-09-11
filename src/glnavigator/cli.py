@@ -1,27 +1,17 @@
 import argparse
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
 from glnavigator.config import DB_PATH, SNAPSHOT_PATH
-from glnavigator.db.cards import connect, count_cards, format_card, keyword_search
+from glnavigator.db.cards import connect, count_cards, keyword_search
 from glnavigator.ingest.cards import ingest
 from glnavigator.llm.provider import get_provider
+from glnavigator.rag import SYSTEM_PROMPT, build_user_content, trim_history
 from glnavigator.retrieve.hybrid import hybrid_search
-
-SYSTEM_PROMPT = """You are Grand Line Navigator, an expert assistant for the One Piece Card Game (OPTCG) by Bandai.
-
-Rules:
-- Answer the player's question using the CARD CONTEXT provided below whenever it is relevant.
-- Cite cards inline by their ID in square brackets, for example [OP01-077].
-- If the context does not contain what you need, say what you do know and clearly state what is uncertain. Never invent card names, effects, or rulings.
-- Be concise. When explaining rules interactions, go step by step.
-- You are a fan-made tool and are not affiliated with Bandai."""
-
-MAX_HISTORY_MESSAGES = 8
 
 
 def require_database(console: Console) -> bool:
@@ -36,16 +26,6 @@ def require_database(console: Console) -> bool:
     finally:
         conn.close()
     return True
-
-
-def build_context(cards: list[dict]) -> str:
-    return "\n\n".join(format_card(card) for card in cards)
-
-
-def trim_history(messages: list[dict]) -> list[dict]:
-    system = [m for m in messages if m["role"] == "system"]
-    rest = [m for m in messages if m["role"] != "system"]
-    return system + rest[-MAX_HISTORY_MESSAGES:]
 
 
 def cmd_ingest(args: argparse.Namespace) -> None:
@@ -152,14 +132,7 @@ def cmd_chat(args: argparse.Namespace) -> None:
             break
 
         cards = hybrid_search(question, k=args.top)
-        if cards:
-            user_content = f"CARD CONTEXT:\n{build_context(cards)}\n\nQUESTION: {question}"
-        else:
-            user_content = (
-                f"QUESTION: {question}\n\n"
-                "(No matching cards were found in the database. Answer from general "
-                "OPTCG rules knowledge if you can, and say clearly what is uncertain.)"
-            )
+        user_content = build_user_content(question, cards)
         messages.append({"role": "user", "content": user_content})
 
         console.print("[bold green]Navigator >[/bold green] ", end="")
@@ -189,6 +162,26 @@ def cmd_chat(args: argparse.Namespace) -> None:
             console.print(table)
 
 
+def cmd_serve(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from glnavigator.web.app import create_app
+
+    console = Console()
+    if not require_database(console):
+        raise SystemExit(1)
+
+    app = create_app()
+    console.print(
+        Panel(
+            f"[bold green]Grand Line Navigator web UI[/bold green]\n"
+            f"listening on http://{args.host}:{args.port}\n"
+            "Press Ctrl+C to stop.",
+        )
+    )
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="glnavigator",
@@ -212,6 +205,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     p_chat = subparsers.add_parser("chat", help="Interactive RAG chat about OPTCG")
     p_chat.add_argument("-k", "--top", type=int, default=8, help="Cards retrieved per question")
     p_chat.set_defaults(func=cmd_chat)
+
+    p_serve = subparsers.add_parser("serve", help="Run the local web UI")
+    p_serve.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    p_serve.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
+    p_serve.set_defaults(func=cmd_serve)
 
     args = parser.parse_args(argv)
     args.func(args)
