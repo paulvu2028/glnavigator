@@ -4,15 +4,18 @@ import json
 import sqlite3
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Annotated
 
 import httpx
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from glnavigator.config import DB_PATH, LLM_MODEL, OLLAMA_HOST
-from glnavigator.db.cards import connect, count_cards
+from glnavigator.db.cards import connect, count_cards, keyword_search
+from glnavigator.decks import resolve_decklist
 from glnavigator.llm.provider import LLMProvider, get_provider
+from glnavigator.odds import odds_for_samples
 from glnavigator.rag import SYSTEM_PROMPT, build_user_content, trim_history
 from glnavigator.retrieve.hybrid import hybrid_search
 
@@ -20,6 +23,9 @@ STATIC_DIR = Path(__file__).parent / "static"
 LLM_TIMEOUT_SECONDS = 2.0
 CHAT_QUESTION_MAX = 2000
 SEARCH_QUERY_MAX = 200
+DECKLIST_TEXT_MAX = 8000
+ODDS_SAMPLES_MAX = 8
+ODDS_VALUE_MAX = 60
 
 
 class ChatMessage(BaseModel):
@@ -31,6 +37,19 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=CHAT_QUESTION_MAX)
     history: list[ChatMessage] = Field(default_factory=list)
     k: int = Field(default=8, ge=1, le=25)
+
+
+class OddsRequest(BaseModel):
+    copies: int = Field(ge=0, le=8)
+    pool: int = Field(ge=0, le=ODDS_VALUE_MAX)
+    samples: dict[
+        Annotated[str, Field(pattern=r"^[a-z0-9_]{1,24}$")],
+        Annotated[int, Field(ge=0, le=ODDS_VALUE_MAX)],
+    ] = Field(min_length=1, max_length=ODDS_SAMPLES_MAX)
+
+
+class DecklistRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=DECKLIST_TEXT_MAX)
 
 
 def sse(payload: dict) -> str:
@@ -98,6 +117,45 @@ def create_app(
     ) -> dict:
         results = search_fn(q, k=k, color=color, card_type=type, cost_max=cost_max)
         return {"query": q, "results": results}
+
+    @app.post("/api/odds")
+    def odds(request: OddsRequest) -> dict:
+        try:
+            return odds_for_samples(request.copies, request.pool, request.samples)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/api/cards/quick")
+    def quick_search(
+        q: str = Query(min_length=1, max_length=SEARCH_QUERY_MAX),
+        k: int = Query(default=5, ge=1, le=10),
+    ) -> dict:
+        conn = connect(db_path)
+        try:
+            rows = keyword_search(conn, q, limit=k)
+        finally:
+            conn.close()
+        return {
+            "query": q,
+            "results": [
+                {
+                    "id": row["id"],
+                    "name": row["name"],
+                    "card_type": row["card_type"],
+                    "cost": row["cost"],
+                    "image_url": row["image_url"],
+                }
+                for row in rows
+            ],
+        }
+
+    @app.post("/api/decklist")
+    def decklist(request: DecklistRequest) -> dict:
+        conn = connect(db_path)
+        try:
+            return resolve_decklist(conn, request.text)
+        finally:
+            conn.close()
 
     @app.post("/api/chat")
     def chat(request: ChatRequest) -> StreamingResponse:

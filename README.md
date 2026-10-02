@@ -2,7 +2,8 @@
 
 An AI assistant for the One Piece Card Game (OPTCG). Ask questions about cards, rules
 interactions, and effects, and get answers grounded in the real card database with
-citations back to card IDs.
+citations back to card IDs. Includes a live game tracker and odds drills to train
+in-game card counting.
 
 Phase 1 of a three-phase project:
 
@@ -72,6 +73,31 @@ answers, clickable card-ID citations, and a card search view with filters
 (color, type, max cost). It listens on localhost only by default; use
 `--host`/`--port` to change that.
 
+### Tracker and Drills
+
+The web UI also has two gameplay tabs (both work with just the card database -
+no Ollama needed):
+
+- **Tracker**: a live seen-cards companion for both sides of the table. Paste a
+  decklist when you know it (yours always, an opponent's meta list, open-list
+  events); without a list, cards default to a 4-copy cap. Log cards you've
+  seen with `+`/`-` steppers, keep rough zone sizes (deck/hand/life) current,
+  and each tracked card shows live odds: chance they hold another copy right
+  now, draw one within 2 turns, or have one sitting in life. Your own panel
+  uses pool = deck + life (you know your hand); the opponent's pool is
+  deck + hand + life. State persists in the browser via localStorage.
+- **Drills**: random realistic scenarios ("they run 4 Ice Age, you've seen 2,
+  ~34 unknown cards, hand of 4 - odds they're holding another?"). Answer with
+  a rough-odds bucket, get instant feedback with the exact number plus the
+  mental-math path (`2 in 34 ≈ 6% per card → 1−(0.94)⁴ ≈ 22%`), and build a
+  streak. The point is internalizing the approximation so you can do it at
+  the table without the tool.
+
+Every odds question reduces to one hypergeometric sample: "at least one of K
+remaining copies in a sample of S from the unknown pool of P" - a hand, the
+next N draws, and a life area are all just different sample sizes over the
+same pool, so the math stays exact mid-game.
+
 Example questions for chat:
 
 - "How does Kalgara's On Play ability interact with blockers?"
@@ -98,6 +124,9 @@ Example questions for chat:
 - Leader cards lack a Life value in this data source; a future enrichment pass
   can pull that from the official Bandai cardlist.
 - Market prices are community estimates and change often.
+- The snapshot stores alternate-art printings as separate rows with suffixed IDs
+  (`OP11-009_r1`, `ST12-005_p1`). The decklist resolver canonicalizes these to
+  the base card number, since printings share a deckbuilding identity (max 4).
 
 ## Project structure
 
@@ -110,10 +139,12 @@ src/glnavigator/
   retrieve/hybrid.py   reciprocal rank fusion over keyword + semantic results
   llm/provider.py      provider abstraction (Protocol) with Ollama implementation
   rag.py               shared prompt assembly (system prompt, context, history)
-  web/app.py           FastAPI app: chat SSE stream, search, health
+  odds.py              hypergeometric odds engine (exact + rough mental-math)
+  decks.py             decklist parsing and card resolution (Phase 2 slice)
+  web/app.py           FastAPI app: chat SSE stream, search, odds, decklist, health
   web/static/          browser UI (single page, no build step)
   cli.py               ingest / search / chat / serve commands
-tests/                 unit tests for cleaning, fusion, formatting, web API
+tests/                 unit tests for cleaning, fusion, formatting, odds, decks, web API
 ```
 
 ## Data sources

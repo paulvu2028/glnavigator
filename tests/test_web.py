@@ -3,7 +3,14 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from glnavigator.db.cards import connect, init_schema, insert_cards, insert_sets
+from glnavigator.db.cards import (
+    connect,
+    init_schema,
+    insert_cards,
+    insert_sets,
+    rebuild_fts,
+)
+from glnavigator.odds import odds_for_samples
 from glnavigator.web.app import create_app
 
 FAKE_CARDS = [
@@ -92,6 +99,8 @@ def client(tmp_path):
         init_schema(conn)
         insert_sets(conn, [{"id": "OP01", "name": "Romance Dawn"}])
         insert_cards(conn, FAKE_CARDS)
+        conn.commit()
+        rebuild_fts(conn)
         conn.commit()
     finally:
         conn.close()
@@ -267,3 +276,103 @@ def test_chat_validates_request(client):
     assert client.post("/api/chat", json=bad_role).status_code == 422
     too_many = {"question": "hi", "k": 99}
     assert client.post("/api/chat", json=too_many).status_code == 422
+
+
+def test_odds_endpoint_returns_values_for_all_samples(client):
+    payload = {"copies": 2, "pool": 34, "samples": {"hand": 4, "life": 3, "next2": 2}}
+    res = client.post("/api/odds", json=payload)
+    assert res.status_code == 200
+    assert res.json() == odds_for_samples(2, 34, {"hand": 4, "life": 3, "next2": 2})
+
+
+def test_odds_endpoint_rejects_inconsistent_state(client):
+    res = client.post("/api/odds", json={"copies": 5, "pool": 4, "samples": {"hand": 4}})
+    assert res.status_code == 422
+    assert "exceed the unknown pool" in res.json()["detail"]
+    res = client.post("/api/odds", json={"copies": 2, "pool": 4, "samples": {"hand": 6}})
+    assert res.status_code == 422
+    assert "sample cannot exceed" in res.json()["detail"]
+
+
+def test_odds_endpoint_validates_payload(client):
+    assert client.post("/api/odds", json={}).status_code == 422
+    assert client.post("/api/odds", json={"copies": -1, "pool": 34, "samples": {"h": 1}}).status_code == 422
+    assert client.post("/api/odds", json={"copies": 2, "pool": -1, "samples": {"h": 1}}).status_code == 422
+    no_samples = {"copies": 2, "pool": 34, "samples": {}}
+    assert client.post("/api/odds", json=no_samples).status_code == 422
+    bad_sample = {"copies": 2, "pool": 34, "samples": {"hand": -1}}
+    assert client.post("/api/odds", json=bad_sample).status_code == 422
+    too_many = {"copies": 2, "pool": 34, "samples": {f"s{i}": 1 for i in range(9)}}
+    assert client.post("/api/odds", json=too_many).status_code == 422
+
+
+def test_decklist_endpoint_resolves_ids_and_names(client):
+    res = client.post("/api/decklist", json={"text": "4x OP01-077 Perona\n2 Radical Beam!!"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["leader"] is None
+    assert body["unmatched"] == []
+    assert body["total"] == 6
+    assert [(c["id"], c["count"]) for c in body["cards"]] == [("OP01-077", 4), ("OP01-029", 2)]
+    assert any("Total is 6" in w for w in body["warnings"])
+
+
+def test_decklist_endpoint_reports_ambiguous_names(tmp_path):
+    db_path = tmp_path / "cards.db"
+    conn = connect(db_path)
+    try:
+        init_schema(conn)
+        insert_sets(conn, [{"id": "OP01", "name": "Romance Dawn"}])
+        cards = [dict(FAKE_CARDS[0], id="OP01-077"), dict(FAKE_CARDS[0], id="OP02-077")]
+        insert_cards(conn, cards)
+        conn.commit()
+    finally:
+        conn.close()
+    app = create_app(
+        search_fn=fake_search,
+        provider_factory=CapturingProvider,
+        db_path=db_path,
+        ollama_host="http://127.0.0.1:9",
+    )
+    res = TestClient(app).post("/api/decklist", json={"text": "4x Perona"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["cards"] == []
+    assert len(body["unmatched"]) == 1
+    assert [c["id"] for c in body["unmatched"][0]["candidates"]] == ["OP01-077", "OP02-077"]
+
+
+def test_decklist_endpoint_reports_unknown_lines(client):
+    res = client.post("/api/decklist", json={"text": "4x OP99-999 Ghost Card"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["cards"] == []
+    assert body["unmatched"][0]["candidates"] == []
+
+
+def test_decklist_endpoint_validates_payload(client):
+    assert client.post("/api/decklist", json={"text": ""}).status_code == 422
+    assert client.post("/api/decklist", json={}).status_code == 422
+    assert client.post("/api/decklist", json={"text": "x" * 8001}).status_code == 422
+
+
+def test_quick_search_returns_trimmed_keyword_results(client):
+    res = client.get("/api/cards/quick", params={"q": "Perona", "k": 5})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["query"] == "Perona"
+    assert body["results"] == [
+        {
+            "id": "OP01-077",
+            "name": "Perona",
+            "card_type": "Character",
+            "cost": 1,
+            "image_url": "https://example.com/OP01-077.jpg",
+        }
+    ]
+
+
+def test_quick_search_validates_query(client):
+    assert client.get("/api/cards/quick", params={"q": ""}).status_code == 422
+    assert client.get("/api/cards/quick").status_code == 422
+    assert client.get("/api/cards/quick", params={"q": "x", "k": 99}).status_code == 422
