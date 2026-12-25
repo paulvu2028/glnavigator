@@ -94,11 +94,30 @@ uv run pytest                                    # run tests
   life. For your opponent, include their hand. Odds show the chance of at least
   one copy in the indicated sample, without replacement. Unlisted cards assume
   four copies. Both sides and their notes persist in browser local storage.
-- **Drills**: Choose illustrated match decisions or quick probability estimates.
-  Click a card to inspect its effects. Answers include an explanation and count
-  toward the same streak.
+- **Drills**: Standard mix alternates between finding a winning attack sequence
+  and estimating lethal odds. Card odds uses the same tournament lists. Click a
+  card to read its effects or a player link to view the source deck on Egman.
 - **Chat**: Streams answers with clickable citations. Run the snapshot ingest
   after the official refresh to update the optional semantic index.
+
+### Drill sources and assumptions
+
+The positions are original exercises built from four December 2026 OP18 lists
+on [Egman's tournament page](https://deckbuilder.egmanevents.com/optcg/tournaments):
+Monroeville winner Enel and runner-up Franky, Utrecht winner Rocks, and Montreal
+Top 4 Buggy. `web/static/regionals.json` stores the lists locally. Refreshing the
+card catalog does not change the drill pool. When updating the lists, review
+[Standard rotation](https://en.onepiece-cardgame.com/topics/013.php) and
+[restrictions](https://en.onepiece-cardgame.com/news/restriction.html). The checks
+in `lethal.js` cover blocks 2-5 and X through March 2027 and the November 27
+restrictions. These lists require no older reprint exceptions.
+
+Lethal odds assumes a random unknown pool and optimal defense. The counter
+puzzles have exactly one more attack than Life plus blockers, so stopping any
+one attack with Counter saves the defender. The last-Life Trigger puzzle
+separately accounts for Cross Guild searching the next four cards. These
+calculations apply to the displayed conditions only. Run `node --test
+tests/lethal.test.cjs` for the probability and eligibility checks.
 
 Example questions for chat:
 

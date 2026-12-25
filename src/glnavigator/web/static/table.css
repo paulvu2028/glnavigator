@@ -389,7 +389,8 @@ dialog::backdrop {
   background: linear-gradient(120deg, #23496277, transparent);
   border-bottom: 1px solid #ffffff18;
 }
-.lane:first-child {
+.lane:first-child,
+.lane.revealed {
   background: #392937;
 }
 .lane:last-child {
@@ -535,5 +536,88 @@ dialog::backdrop {
   }
   .drill-wrap h2 {
     font-size: 21px;
+  }
+}
+.conditions {
+  font-size: 14px;
+  color: #bdcada;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+#sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  font-size: 12px;
+}
+#sources a {
+  text-underline-offset: 3px;
+}
+#sources a:hover {
+  color: var(--accent);
+}
+#sources small {
+  color: var(--accent);
+  font-size: 12px;
+}
+.drill-card {
+  gap: 14px;
+}
+.drill-buckets button {
+  border-radius: 9px;
+  flex: 1 1 140px;
+  line-height: 1.45;
+}
+.drill-buckets .truth:disabled,
+.drill-buckets .picked:disabled {
+  opacity: 1;
+}
+.drill-buckets .truth:disabled {
+  color: #86ebba;
+}
+.drill-buckets .picked:not(.truth) {
+  border-color: #f48181;
+  background: #451d2a;
+}
+.lane:not(:last-child) img {
+  width: 68px;
+  max-width: 100%;
+}
+.lane {
+  padding-block: 8px;
+}
+.lane > b {
+  width: 110px;
+}
+.lane:last-child img {
+  max-width: 82px;
+}
+@media (max-width: 800px) {
+  .lane > b {
+    width: 100%;
+  }
+  .lane small {
+    display: inline-block;
+  }
+  .lane:not(:last-child) .mini,
+  .mini {
+    width: 20%;
+  }
+  .drill-card {
+    gap: 10px;
+  }
+  .drill-q {
+    font-size: 16px;
+  }
+  .conditions {
+    font-size: 13px;
+  }
+  .drill-buckets button {
+    font-size: 13px;
+    flex-basis: 120px;
+  }
+  .drill-buckets:has(button:nth-child(3):last-child) button {
+    flex-basis: 100%;
   }
 }

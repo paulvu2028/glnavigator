@@ -1,0 +1,96 @@
+{
+  "buggy": {
+    "leader": "OP09-042",
+    "player": "Thomas Truong",
+    "event": "Montreal Regional",
+    "players": 954,
+    "placement": 3,
+    "cards": {
+      "OP18-051": 3,
+      "ST25-002": 4,
+      "EB05-021": 4,
+      "OP16-056": 4,
+      "OP09-051": 3,
+      "ST25-003": 4,
+      "OP09-048": 4,
+      "OP09-056": 4,
+      "ST25-005": 4,
+      "OP18-047": 3,
+      "ST25-004": 4,
+      "OP18-059": 3,
+      "OP16-051": 2,
+      "OP09-057": 4
+    }
+  },
+  "franky": {
+    "leader": "OP18-021",
+    "player": "Ayden",
+    "event": "Monroeville Regional",
+    "players": 1024,
+    "placement": 2,
+    "cards": {
+      "EB02-017": 4,
+      "OP18-061": 4,
+      "PRB02-005": 4,
+      "OP18-031": 2,
+      "OP18-027": 4,
+      "OP18-034": 4,
+      "OP18-072": 3,
+      "EB02-035": 3,
+      "OP18-029": 1,
+      "OP18-076": 4,
+      "OP18-075": 4,
+      "OP18-077": 3,
+      "OP18-078": 3,
+      "OP18-038": 2,
+      "OP09-078": 3,
+      "OP15-078": 2
+    }
+  },
+  "enel": {
+    "leader": "OP15-058",
+    "player": "WL mati24mayo",
+    "event": "Monroeville Regional",
+    "players": 1024,
+    "placement": 1,
+    "cards": {
+      "OP15-061": 4,
+      "OP15-067": 4,
+      "OP12-071": 4,
+      "OP15-066": 4,
+      "OP09-072": 2,
+      "ST10-010": 3,
+      "OP10-067": 2,
+      "OP15-118": 4,
+      "OP15-077": 4,
+      "OP15-078": 4,
+      "OP15-075": 4,
+      "OP15-076": 4,
+      "OP15-074": 4,
+      "OP05-077": 3
+    }
+  },
+  "rocks": {
+    "leader": "OP17-039",
+    "player": "Buri_Burinsson",
+    "event": "Utrecht Regional",
+    "players": 1024,
+    "placement": 1,
+    "cards": {
+      "OP08-051": 3,
+      "OP17-045": 4,
+      "OP17-052": 4,
+      "OP17-054": 4,
+      "OP14-049": 1,
+      "OP17-042": 3,
+      "OP17-046": 4,
+      "OP17-049": 4,
+      "OP17-040": 4,
+      "OP17-048": 4,
+      "OP17-118": 4,
+      "OP17-055": 4,
+      "OP17-056": 4,
+      "OP17-050": 3
+    }
+  }
+}

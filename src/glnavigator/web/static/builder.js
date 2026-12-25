@@ -594,7 +594,7 @@ async function start() {
   initFilters(data.series);
   renderDeck();
   browse();
-  renderDrillScenario();
+  await initMatches();
 }
 start().catch((e) => {
   console.error(e);
