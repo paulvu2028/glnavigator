@@ -30,7 +30,21 @@ question ──> hybrid search (RRF fusion) ──> context ──> local LLM �
   API key and no cost. The provider layer is swappable (`GLN_LLM_PROVIDER`) so a cloud
   model can be dropped in later without touching the rest of the code.
 
-## Setup
+## Local deck builder and drills
+
+Install [uv](https://docs.astral.sh/uv/), then run:
+
+```sh
+uv run python -m glnavigator.ingest.official
+uv run glnavigator serve
+```
+
+Open http://127.0.0.1:8000. Run the first command again for future releases.
+It reads every product listed on the official English card list, groups alternate
+printings by card number and updates SQLite and keyword search. The server caches
+art under `data/art` when first viewed. The builder and drills work without Ollama.
+
+## Chat setup
 
 Requirements: Linux/macOS, ~10 GB free disk, 8 GB+ RAM.
 
@@ -68,35 +82,23 @@ uv run glnavigator ingest --no-embed             # rebuild SQLite only
 uv run pytest                                    # run tests
 ```
 
-The web UI (`serve`) offers the same RAG chat in the browser, with streamed
-answers, clickable card-ID citations, and a card search view with filters
-(color, type, max cost). It listens on localhost only by default; use
-`--host`/`--port` to change that.
+### Deck Builder and Drills
 
-### Tracker and Drills
-
-The web UI also has two gameplay tabs (both work with just the card database -
-no Ollama needed):
-
-- **Tracker**: a live seen-cards companion for both sides of the table. Paste a
-  decklist when you know it (yours always, an opponent's meta list, open-list
-  events); without a list, cards default to a 4-copy cap. Log cards you've
-  seen with `+`/`-` steppers, keep rough zone sizes (deck/hand/life) current,
-  and each tracked card shows live odds: chance they hold another copy right
-  now, draw one within 2 turns, or have one sitting in life. Your own panel
-  uses pool = deck + life (you know your hand); the opponent's pool is
-  deck + hand + life. State persists in the browser via localStorage.
-- **Drills**: random realistic scenarios ("they run 4 Ice Age, you've seen 2,
-  ~34 unknown cards, hand of 4 - odds they're holding another?"). Answer with
-  a rough-odds bucket, get instant feedback with the exact number plus the
-  mental-math path (`2 in 34 ≈ 6% per card → 1−(0.94)⁴ ≈ 22%`), and build a
-  streak. The point is internalizing the approximation so you can do it at
-  the table without the tool.
-
-Every odds question reduces to one hypergeometric sample: "at least one of K
-remaining copies in a sample of S from the unknown pool of P" - a hand, the
-next N draws, and a life area are all just different sample sizes over the
-same pool, so the math stays exact mid-game.
+- **Build**: Search by name, number, type or effect. Filter by color, product,
+  category, stats and more. Click artwork to inspect a card and its printings.
+  Use + and - to build a list or import one using `Leader: OP18-001` and
+  `4x OP18-002` on separate lines. Opening odds assume a finished 50-card deck.
+  Leader color warnings and copy limits are basic checks, not tournament validation.
+- **Live tracker**: Switch between your deck and the opponent. Use + and - to
+  record seen copies, then adjust zone sizes. Your unknown pool is deck plus
+  life. For your opponent, include their hand. Odds show the chance of at least
+  one copy in the indicated sample, without replacement. Unlisted cards assume
+  four copies. Both sides and their notes persist in browser local storage.
+- **Drills**: Choose illustrated match decisions or quick probability estimates.
+  Click a card to inspect its effects. Answers include an explanation and count
+  toward the same streak.
+- **Chat**: Streams answers with clickable citations. Run the snapshot ingest
+  after the official refresh to update the optional semantic index.
 
 Example questions for chat:
 
@@ -116,13 +118,8 @@ Example questions for chat:
 
 ## Data notes and known limitations
 
-- Cards come from a community API; DON!! cards are excluded (they carry no
-  searchable rules text).
-- The API represents multiple sub-types as a single space-separated string
-  (for example `Animal Straw Hat Crew`). That raw string is searchable but not
-  yet split into a structured list; that lands with the Phase 2 deck tooling.
-- Leader cards lack a Life value in this data source; a future enrichment pass
-  can pull that from the official Bandai cardlist.
+- The builder uses the English product listings, including promotional products.
+  The community snapshot supplies additional printing and market data for search.
 - Market prices are community estimates and change often.
 - The snapshot stores alternate-art printings as separate rows with suffixed IDs
   (`OP11-009_r1`, `ST12-005_p1`). The decklist resolver canonicalizes these to
@@ -133,6 +130,7 @@ Example questions for chat:
 ```
 src/glnavigator/
   config.py            paths, model names, env overrides
+  ingest/official.py   English catalog refresh and printing groups
   ingest/cards.py      snapshot parsing, cleaning, loading
   db/cards.py          SQLite schema, FTS5 keyword search, formatting
   db/vectors.py        ChromaDB vector store, Ollama embeddings, incremental sync
@@ -151,7 +149,7 @@ tests/                 unit tests for cleaning, fusion, formatting, odds, decks,
 
 - [optcgapi.com](https://optcgapi.com) via the
   [optcg-data](https://github.com/Riccardo-Preto/optcg-data) snapshot (card database)
-- Official Bandai cardlist and rulebook (rules reference; planned for rules ingestion)
+- [Official English card list](https://en.onepiece-cardgame.com/cardlist/) (cards and images)
 - [One Piece Top Decks](https://onepiecetopdecks.com) (tournament decklists, Phase 3)
 
 This is a fan-made tool and is not affiliated with or endorsed by Bandai Namco.

@@ -1,9 +1,15 @@
+import json
 import sqlite3
 from pathlib import Path
 
 from glnavigator.config import DB_PATH
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS official (
+    id TEXT PRIMARY KEY,
+    details TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS sets (
     id TEXT PRIMARY KEY,
     name TEXT
@@ -46,6 +52,12 @@ def connect(db_path: str | Path = DB_PATH) -> sqlite3.Connection:
 
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+
+
+def official_catalog(conn: sqlite3.Connection) -> dict:
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='official'").fetchone():
+        return {}
+    return {key: json.loads(value) for key, value in conn.execute("SELECT id, details FROM official")}
 
 
 def rebuild_fts(conn: sqlite3.Connection) -> None:

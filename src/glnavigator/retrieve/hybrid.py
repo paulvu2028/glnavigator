@@ -34,7 +34,11 @@ def hybrid_search(
     finally:
         conn.close()
 
-    semantic_hits = get_vector_store().search(query, limit=semantic_k)
+    try:
+        semantic_hits = get_vector_store().search(query, limit=semantic_k)
+    except ConnectionError:
+        # Local keyword search remains available when Ollama is offline.
+        semantic_hits = []
 
     fused = reciprocal_rank_fusion(
         [[hit["id"] for hit in keyword_hits], [hit["id"] for hit in semantic_hits]]

@@ -1,18 +1,23 @@
 """FastAPI application exposing card search and RAG chat over HTTP."""
 
 import json
+import re
 import sqlite3
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.middleware.gzip import GZipMiddleware
 
 from glnavigator.config import DB_PATH, LLM_MODEL, OLLAMA_HOST
-from glnavigator.db.cards import connect, count_cards, keyword_search
+from glnavigator.db.cards import connect, count_cards, keyword_search, official_catalog
 from glnavigator.decks import resolve_decklist
 from glnavigator.llm.provider import LLMProvider, get_provider
 from glnavigator.odds import odds_for_samples
@@ -75,6 +80,45 @@ def create_app(
     ollama_host: str = OLLAMA_HOST,
 ) -> FastAPI:
     app = FastAPI(title="Grand Line Navigator", version="0.1.0")
+    app.mount("/static", StaticFiles(directory=STATIC_DIR))
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    @app.get("/api/catalog")
+    def catalog() -> dict:
+        with closing(connect(db_path)) as conn:
+            rows = official_catalog(conn)
+            if rows:
+                return {"series": rows.pop("series"), "cards": list(rows.values())}
+            cards = [
+                dict(row)
+                for row in conn.execute("SELECT * FROM cards WHERE instr(id,'_')=0")
+            ]
+            return {"series": {}, "cards": cards}
+
+    @app.get("/api/art/{filename}")
+    def art(filename: str, v: str = Query("", pattern=r"^\d{0,12}$")) -> FileResponse:
+        if not re.fullmatch(r"[A-Z0-9]+-\d+(?:_[a-z]\d+)?\.png", filename):
+            raise HTTPException(404)
+        folder = Path(db_path).parent / "art"
+        folder.mkdir(exist_ok=True)
+        path = folder / f"{v}-{filename}"
+        if not path.exists():
+            url = f"https://en.onepiece-cardgame.com/images/cardlist/card/{filename}"
+            for src in (f"{url}?{v}", url):
+                try:
+                    response = httpx.get(src, timeout=12)
+                except httpx.HTTPError:
+                    continue
+                if response.is_success and response.content.startswith(
+                    b"\x89PNG\r\n\x1a\n"
+                ):
+                    with NamedTemporaryFile(dir=folder, delete=False) as tmp:
+                        tmp.write(response.content)
+                    Path(tmp.name).replace(path)
+                    break
+            else:
+                raise HTTPException(502, "Artwork unavailable")
+        return FileResponse(path, headers={"Cache-Control": "public, max-age=604800"})
 
     @app.get("/")
     def index() -> FileResponse:
@@ -97,7 +141,9 @@ def create_app(
 
         llm_ok = False
         try:
-            httpx.get(f"{ollama_host.rstrip('/')}/api/tags", timeout=LLM_TIMEOUT_SECONDS)
+            httpx.get(
+                f"{ollama_host.rstrip('/')}/api/tags", timeout=LLM_TIMEOUT_SECONDS
+            )
             llm_ok = True
         except httpx.HTTPError:
             llm_ok = False
@@ -169,7 +215,12 @@ def create_app(
             messages = (
                 [{"role": "system", "content": SYSTEM_PROMPT}]
                 + history
-                + [{"role": "user", "content": build_user_content(request.question, cards)}]
+                + [
+                    {
+                        "role": "user",
+                        "content": build_user_content(request.question, cards),
+                    }
+                ]
             )
             try:
                 for token in provider.chat_stream(trim_history(messages)):

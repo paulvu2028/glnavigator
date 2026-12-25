@@ -217,197 +217,6 @@
   .btn-ghost:not(:disabled):hover { color: var(--text); border-color: #2c3d5f; }
   .hint { color: var(--faint); font-size: 12px; margin: 8px 2px 0; }
 
-  /* Search */
-  .search-bar {
-    display: flex; gap: 10px; flex-wrap: wrap;
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 14px; margin-bottom: 18px;
-  }
-  .search-bar input[type="search"] {
-    flex: 1; min-width: 220px; font: inherit; color: var(--text);
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 8px; padding: 9px 12px; outline: none;
-  }
-  .search-bar input[type="search"]:focus { border-color: #e3b34c66; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); }
-  .field select, .field input[type="number"] {
-    font: inherit; color: var(--text);
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; outline: none; min-width: 110px;
-  }
-  .field select:focus, .field input:focus { border-color: #e3b34c66; }
-  .results-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: auto; background: var(--panel-2); }
-  table.results { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
-  table.results th {
-    text-align: left; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase;
-    color: var(--faint); padding: 10px 12px; border-bottom: 1px solid var(--border);
-    background: var(--panel); position: sticky; top: 0;
-  }
-  table.results td { padding: 10px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
-  table.results tr:last-child td { border-bottom: none; }
-  table.results tr:hover td { background: #14203a4d; }
-  .card-cell { display: flex; gap: 10px; align-items: flex-start; }
-  .card-cell img {
-    width: 52px; height: 74px; object-fit: cover; object-position: top;
-    border-radius: 5px; border: 1px solid var(--border);
-    background: #0a1220; flex: none;
-  }
-  .card-cell .name { font-weight: 600; }
-  .card-cell .cid { font-family: var(--mono); font-size: 11.5px; color: #f0cd7e; }
-  .type-pill {
-    font-size: 12px; padding: 2px 9px; border-radius: 999px;
-    background: #1b2740; border: 1px solid var(--border); white-space: nowrap;
-  }
-  .color-cell { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .color-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px #ffffff1a inset; }
-  .num { font-variant-numeric: tabular-nums; text-align: right; }
-  .effect { color: var(--muted); max-width: 340px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .empty { text-align: center; color: var(--faint); padding: 48px 12px; }
-  .searching { text-align: center; color: var(--muted); padding: 48px 12px; }
-
-  /* Tracker */
-  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-  .panel {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 16px;
-    display: flex; flex-direction: column; gap: 12px; min-width: 0;
-  }
-  .panel-head { display: flex; align-items: center; gap: 10px; }
-  .panel-head h3 { font-family: var(--serif); font-size: 18px; font-weight: 600; margin: 0; }
-  .panel-head .btn { margin-left: auto; padding: 5px 12px; font-size: 13px; }
-  .panel-sub { color: var(--faint); font-size: 12.5px; margin: 0; }
-  .panel-sub b { color: var(--muted); font-weight: 600; }
-  .deckload summary {
-    cursor: pointer; user-select: none; font-size: 12.5px; color: var(--muted);
-    padding: 2px 0; list-style: none;
-  }
-  .deckload summary::before { content: "+ "; color: var(--faint); }
-  .deckload[open] summary::before { content: "- "; }
-  .deckload textarea {
-    display: block; width: 100%; margin: 8px 0; min-height: 120px; resize: vertical;
-    font: inherit; font-size: 13px; color: var(--text);
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 8px; padding: 10px 12px; outline: none;
-  }
-  .deckload textarea:focus { border-color: #e3b34c66; }
-  .deckload .btn { padding: 7px 14px; font-size: 13px; }
-  .list-status { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-  .warn-line {
-    color: #f2d24b; background: #f2d24b12; border: 1px solid #f2d24b33;
-    border-radius: 8px; padding: 7px 10px;
-  }
-  .unmatched-line { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-  .unmatched-line .line-text { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-  .candidates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-  .cand {
-    appearance: none; font: inherit; font-size: 12px; cursor: pointer;
-    background: var(--panel-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px;
-  }
-  .cand:hover { border-color: #e3b34c55; color: var(--f0cd7e); }
-  .cand-skip {
-    appearance: none; font: inherit; font-size: 12px; cursor: pointer;
-    background: none; border: 1px solid transparent; border-radius: 999px;
-    padding: 3px 10px; color: var(--faint);
-  }
-  .cand-skip:hover { color: var(--text); }
-  .list-loaded { color: var(--muted); }
-  .list-loaded details { margin-top: 4px; }
-  .list-loaded summary {
-    cursor: pointer; user-select: none; font-size: 12px; color: var(--faint); list-style: none;
-  }
-  .list-loaded summary::before { content: "+ "; }
-  .list-loaded details[open] summary::before { content: "- "; }
-  .list-rows { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); }
-  .list-rows .lr { display: flex; gap: 8px; }
-  .list-rows .lr b { color: var(--text); min-width: 20px; text-align: right; font-variant-numeric: tabular-nums; }
-  .list-rows .lr .cid { font-family: var(--mono); font-size: 11px; color: var(--f0cd7e); }
-  .zones { display: flex; gap: 8px; flex-wrap: wrap; }
-  .zone {
-    display: flex; align-items: center; gap: 7px;
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 999px; padding: 4px 8px 4px 12px;
-  }
-  .zone .zone-label { font-size: 12px; color: var(--muted); }
-  .zone .stepbtn, .tc-seen .stepbtn {
-    appearance: none; font: inherit; font-size: 13px; line-height: 1;
-    width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
-    background: #1b2740; border: 1px solid var(--border); color: var(--text);
-  }
-  .zone .stepbtn:hover, .tc-seen .stepbtn:hover { border-color: #e3b34c55; color: var(--f0cd7e); }
-  .zone input[type="number"] {
-    width: 46px; font: inherit; font-size: 13px; text-align: center; color: var(--text);
-    background: transparent; border: none; outline: none;
-    -moz-appearance: textfield; appearance: textfield;
-  }
-  .zone input::-webkit-outer-spin-button, .zone input::-webkit-inner-spin-button {
-    -webkit-appearance: none; margin: 0;
-  }
-  .zone.total .zone-label { color: var(--f0cd7e); }
-  .addcard { position: relative; }
-  .addcard input {
-    width: 100%; font: inherit; font-size: 13.5px; color: var(--text);
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 8px; padding: 9px 12px; outline: none;
-  }
-  .addcard input:focus { border-color: #e3b34c66; }
-  .typeahead {
-    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20;
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 8px; overflow: hidden; box-shadow: 0 10px 28px #04070dcc;
-  }
-  .typeahead .ta-item {
-    display: flex; align-items: center; gap: 10px; width: 100%;
-    padding: 8px 12px; cursor: pointer; font: inherit; font-size: 13px;
-    background: none; border: none; color: var(--text); text-align: left;
-  }
-  .typeahead .ta-item:hover, .typeahead .ta-item.sel { background: #16223b; }
-  .typeahead .ta-item .ta-id { font-family: var(--mono); font-size: 11px; color: var(--f0cd7e); }
-  .typeahead .ta-item .ta-meta { color: var(--faint); font-size: 12px; margin-left: auto; white-space: nowrap; }
-  .typeahead .ta-empty { padding: 10px 12px; color: var(--faint); font-size: 13px; }
-  .tracked-list { display: flex; flex-direction: column; gap: 8px; }
-  .tracked {
-    display: flex; align-items: center; gap: 12px;
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 8px 10px 8px 8px; position: relative;
-  }
-  .tracked img.tc-img {
-    width: 44px; height: 62px; object-fit: cover; object-position: top;
-    border-radius: 5px; border: 1px solid var(--border);
-    background: #0a1220; flex: none;
-  }
-  .tc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .tc-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .tc-name { font-weight: 600; font-size: 14px; }
-  .tc-id { font-family: var(--mono); font-size: 11px; color: var(--f0cd7e); }
-  .tc-note { font-size: 11px; color: var(--faint); font-style: italic; }
-  .tc-odds { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
-  .tc-odds .odd b { color: var(--text); font-variant-numeric: tabular-nums; font-size: 13px; }
-  .tc-odds .odd.done b { color: var(--ok); }
-  .tc-odds .odd.bad { color: var(--danger); }
-  .tc-odds .all-seen { color: var(--ok); font-size: 12.5px; }
-  .tc-seen { display: flex; align-items: center; gap: 7px; flex: none; }
-  .tc-seen .seen-num {
-    font-size: 14px; font-variant-numeric: tabular-nums; min-width: 46px; text-align: center;
-  }
-  .tc-seen .seen-num small { color: var(--faint); font-size: 11px; }
-  .tc-seen .seen-num .full { color: var(--ok); }
-  .tc-del {
-    appearance: none; font: inherit; cursor: pointer; line-height: 1;
-    background: none; border: none; color: var(--faint); font-size: 15px; padding: 2px 4px;
-  }
-  .tc-del:hover { color: var(--danger); }
-  .tracked-empty { color: var(--faint); font-size: 13px; text-align: center; padding: 14px 0; }
-  .tc-ph {
-    width: 44px; height: 62px; flex: none;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 5px; border: 1px dashed var(--border);
-    color: var(--faint); font-size: 9px; font-family: var(--mono);
-    text-align: center; padding: 2px; overflow: hidden;
-  }
-  .pool-note { color: var(--faint); font-size: 12px; }
-
   /* Drills */
   .drill-wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
   .drill-stats {
@@ -464,6 +273,7 @@
     .panels { grid-template-columns: 1fr; }
   }
 </style>
+<link rel="stylesheet" href="/static/table.css">
 </head>
 <body>
 
@@ -476,12 +286,11 @@
         <path d="M17 6.5 L19.5 14.5 L27.5 17 L19.5 19.5 L17 27.5 L14.5 19.5 L6.5 17 L14.5 14.5 Z"
               fill="#e3b34c" fill-opacity="0.85"/>
       </svg>
-      <h1>Grand Line Navigator<small>Your One Piece Card Game first mate</small></h1>
+      <h1>Grand Line Navigator<small>ONE PIECE CARD GAME</small></h1>
     </div>
     <nav class="tabs" role="tablist" aria-label="Views">
-      <button class="tab" id="tab-chat" role="tab" aria-selected="true" data-view="chat-view">Chat</button>
-      <button class="tab" id="tab-search" role="tab" aria-selected="false" data-view="search-view">Card Search</button>
-      <button class="tab" id="tab-tracker" role="tab" aria-selected="false" data-view="tracker-view">Tracker</button>
+      <button class="tab" role="tab" aria-selected="true" data-view="builder-view">Deck Builder</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="chat-view">Chat</button>
       <button class="tab" id="tab-drills" role="tab" aria-selected="false" data-view="drills-view">Drills</button>
     </nav>
     <div class="status" id="status" title="Service status">
@@ -492,7 +301,7 @@
 </header>
 
 <main>
-  <section class="view active" id="chat-view" role="tabpanel" aria-label="Chat">
+  <section class="view" id="chat-view" role="tabpanel" aria-label="Chat">
     <div id="chat-log" aria-live="polite">
       <div class="hero" id="hero">
         <h2>Set sail with a cited answer</h2>
@@ -510,53 +319,43 @@
     <p class="hint">Runs fully local. Cited IDs like [OP01-077] are clickable.</p>
   </section>
 
-  <section class="view" id="search-view" role="tabpanel" aria-label="Card search">
-    <form class="search-bar" id="search-form">
-      <input type="search" id="search-q" placeholder="Search cards - name, effect, keyword..." aria-label="Search query">
-      <div class="field">
-        <label for="search-color">Color</label>
-        <select id="search-color">
-          <option value="">Any</option>
-          <option>Red</option><option>Blue</option><option>Green</option>
-          <option>Purple</option><option>Black</option><option>Yellow</option>
-        </select>
+  <section class="view active" id="builder-view" role="tabpanel" aria-label="Deck builder">
+    <div class="workspace">
+      <div class="library">
+        <div class="line"><h2>Card library</h2><span id="count" aria-live="polite">Loading...</span>
+          <select id="sort" aria-label="Sort cards"><option value="latest">Latest set</option><option value="name">Name A-Z</option><option value="cost">Lowest cost</option><option value="power">Highest power</option><option value="id">Card number</option></select>
+        </div>
+        <form id="filters">
+          <div class="line"><input type="search" id="query" aria-label="Search cards" placeholder="Search by name, card ID, type or effect...">
+            <button type="button" id="expand" aria-expanded="false">More filters</button><button type="reset">Clear</button></div>
+          <div class="line basic"><div id="colors" class="line"></div><select id="category" aria-label="Category"><option value="">All categories</option></select><select id="product" aria-label="Set"><option value="">All sets</option></select></div>
+          <div id="advanced" hidden>
+            <label>Rarity<select id="rarity"><option value="">Any</option></select></label>
+            <label>Attribute<select id="attribute"><option value="">Any</option></select></label>
+            <label>Block<select id="block"><option value="">Any</option></select></label>
+            <label>Cost<select id="cost"><option value="">Any</option></select></label>
+            <label>Power<select id="power"><option value="">Any</option></select></label>
+            <label>Counter<select id="counter"><option value="">Any</option></select></label>
+            <label><input type="checkbox" id="trigger"> Has trigger</label>
+            <label><input type="checkbox" id="match"> Leader colors</label>
+            <label><input type="checkbox" id="hide"> Hide leaders</label>
+          </div>
+        </form>
+        <div id="grid"></div><button id="more" hidden>Show more cards</button>
       </div>
-      <div class="field">
-        <label for="search-type">Type</label>
-        <select id="search-type">
-          <option value="">Any</option>
-          <option>Leader</option><option>Character</option>
-          <option>Event</option><option>Stage</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="search-cost">Max cost</label>
-        <input type="number" id="search-cost" min="0" max="15" placeholder="-">
-      </div>
-      <div class="field">
-        <label for="search-k">Results</label>
-        <select id="search-k">
-          <option>10</option><option selected>20</option><option>25</option>
-        </select>
-      </div>
-      <button class="btn btn-primary" type="submit" style="align-self: flex-end;">Search</button>
-    </form>
-    <div id="search-results"></div>
+      <aside id="deck"></aside>
+    </div>
+    <button id="jump">View deck</button>
   </section>
-
-  <section class="view" id="tracker-view" role="tabpanel" aria-label="Game tracker">
-    <div class="panels" id="tracker-panels"></div>
-    <p class="hint" style="margin-top: 16px;">
-      Odds treat every unknown card (their deck, hand and life) as one pool, so they stay
-      correct even mid-game. Rough zone sizes are fine - the estimates barely move.
-    </p>
-  </section>
-
-  <section class="view" id="drills-view" role="tabpanel" aria-label="Odds drills">
+  <dialog id="preview"></dialog>
+  <dialog id="paste"><h2>Import deck</h2><p>Enter one card per line. Import replaces this side's deck and seen counts.</p><textarea id="decktext" rows="10" maxlength="8000" placeholder="Leader: OP18-001&#10;4x OP18-002"></textarea><p id="issue"></p><div class="line"><button id="cancel">Cancel</button><button class="gold" id="import">Import</button></div></dialog>
+  <section class="view" id="drills-view" role="tabpanel" aria-label="Practice drills">
     <div class="drill-wrap">
+      <div class="line"><h2>Practice drills</h2><select id="mode" aria-label="Drill type"><option value="board">Match scenarios</option><option value="odds">Quick odds</option></select></div>
       <div class="drill-stats" id="drill-stats"></div>
       <div class="drill-card">
         <div class="drill-prompt" id="drill-prompt"></div>
+        <div id="mat" hidden></div>
         <div class="drill-buckets" id="drill-buckets"></div>
         <div class="drill-feedback" id="drill-feedback" hidden></div>
         <div class="drill-actions"><button class="btn btn-primary" id="drill-next" hidden>Next scenario</button></div>
@@ -567,7 +366,7 @@
 
 <footer>
   Fan-made tool, not affiliated with or endorsed by Bandai Namco.
-  Retrieval runs on SQLite + ChromaDB, answers via a local Ollama model.
+  Card data and art from the <a href="https://en.onepiece-cardgame.com/cardlist/">official English card list</a>.
 </footer>
 
 <script>
@@ -608,12 +407,14 @@ function activateTab(viewId) {
   }
   const hash = viewId.replace("-view", "");
   history.replaceState(null, "", `#${hash}`);
+  window.scrollTo(0,0);
   if (viewId === "chat-view") questionBox.focus();
 }
 const HASH_TO_VIEW = {
-  "#chat": "chat-view", "#search": "search-view",
-  "#tracker": "tracker-view", "#drills": "drills-view",
+  "#chat": "chat-view", "#search": "builder-view", "#builder": "builder-view",
+  "#tracker": "builder-view", "#drills": "drills-view",
 };
+const openTracker = location.hash === "#tracker";
 if (HASH_TO_VIEW[location.hash]) activateTab(HASH_TO_VIEW[location.hash]);
 
 /* ---------- health ---------- */
@@ -841,100 +642,6 @@ chatLog.addEventListener("click", (e) => {
   if (ref) lookupCard(ref.dataset.card);
 });
 
-/* ---------- search ---------- */
-
-function colorDots(color) {
-  if (!color) return el("span", null, "-");
-  const wrap = el("span", "color-cell");
-  for (const word of color.split(" ")) {
-    const dot = el("span", "color-dot");
-    dot.style.background = COLOR_MAP[word] || "#8f9bb0";
-    dot.title = word;
-    wrap.appendChild(dot);
-  }
-  wrap.appendChild(el("span", null, color));
-  return wrap;
-}
-
-async function lookupCard(cardId) {
-  activateTab("search-view");
-  $("search-q").value = cardId;
-  $("search-color").value = "";
-  $("search-type").value = "";
-  $("search-cost").value = "";
-  runSearch();
-}
-
-async function runSearch() {
-  const q = $("search-q").value.trim();
-  const results = $("search-results");
-  if (!q) return;
-  const params = new URLSearchParams({ q, k: $("search-k").value });
-  if ($("search-color").value) params.set("color", $("search-color").value);
-  if ($("search-type").value) params.set("type", $("search-type").value);
-  if ($("search-cost").value !== "") params.set("cost_max", $("search-cost").value);
-
-  results.innerHTML = "";
-  results.appendChild(el("div", "searching", "Searching the Grand Line..."));
-  try {
-    const res = await fetch(`/api/search?${params}`);
-    if (!res.ok) throw new Error();
-    const data = await res.json();
-    results.innerHTML = "";
-    if (!data.results.length) {
-      results.appendChild(el("div", "empty", "No cards matched. Try broader terms."));
-      return;
-    }
-    const wrap = el("div", "results-wrap");
-    const table = el("table", "results");
-    table.innerHTML =
-      "<thead><tr><th>Card</th><th>Type</th><th>Color</th><th class='num'>Cost</th>" +
-      "<th class='num'>Power</th><th>Effect</th></tr></thead><tbody></tbody>";
-    const tbody = table.tBodies[0];
-    for (const c of data.results) {
-      const tr = document.createElement("tr");
-      const cardCell = el("td");
-      const cardInner = el("div", "card-cell");
-      if (c.image_url) {
-        const img = el("img");
-        img.src = c.image_url;
-        img.alt = c.name;
-        img.loading = "lazy";
-        img.addEventListener("error", () => img.remove());
-        cardInner.appendChild(img);
-      }
-      const idBlock = el("div");
-      idBlock.appendChild(el("div", "name", c.name));
-      idBlock.appendChild(el("div", "cid", c.id));
-      cardInner.appendChild(idBlock);
-      cardCell.appendChild(cardInner);
-      tr.appendChild(cardCell);
-      const typeCell = el("td");
-      typeCell.appendChild(el("span", "type-pill", c.card_type));
-      tr.appendChild(typeCell);
-      const colorCell = el("td");
-      colorCell.appendChild(colorDots(c.color));
-      tr.appendChild(colorCell);
-      tr.insertAdjacentHTML("beforeend",
-        `<td class="num">${c.cost != null ? c.cost : "-"}</td>` +
-        `<td class="num">${c.power != null ? c.power : "-"}</td>` +
-        `<td><div class="effect">${c.effect_text ? escapeHtml(c.effect_text) : "-"}</div></td>`);
-      tr.addEventListener("click", () => lookupCard(c.id));
-      tbody.appendChild(tr);
-    }
-    wrap.appendChild(table);
-    results.appendChild(wrap);
-  } catch {
-    results.innerHTML = "";
-    results.appendChild(el("div", "empty", "Search failed. Is 'glnavigator serve' still running?"));
-  }
-}
-
-$("search-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  runSearch();
-});
-
 /* ---------- shared helpers ---------- */
 
 function pct0(v) { return Math.round(v * 100) + "%"; }
@@ -953,527 +660,6 @@ async function apiOdds(copies, pool, samples) {
     return null;
   }
 }
-
-/* ---------- tracker ---------- */
-
-const TRACKER_KEY = "gln-tracker-v1";
-const DEFAULT_CAP = 4;
-const ALT_ID = /_(?:r|p|alt)\d+$/;
-
-function normId(id) { return String(id).replace(ALT_ID, "").toUpperCase(); }
-
-const SIDES = {
-  me: {
-    label: "Me",
-    sub: "Pool = <b>deck + life</b>. Track every copy that leaves it (your hand, board, trash).",
-    zones: ["deck", "life"],
-    samples: () => ({ draw: 1, next3: 3, life: tracker.me.zones.life }),
-    labels: { draw: "next draw", next3: "3 draws", life: "in my life" },
-    pool: () => tracker.me.zones.deck + tracker.me.zones.life,
-  },
-  opp: {
-    label: "Opponent",
-    sub: "Pool = <b>deck + hand + life</b>. Track every copy you've seen (played, trashed, revealed).",
-    zones: ["deck", "hand", "life"],
-    samples: () => ({ hand: tracker.opp.zones.hand, next2: 2, life: tracker.opp.zones.life }),
-    labels: { hand: "in hand", next2: "2 draws", life: "in life" },
-    pool: () => tracker.opp.zones.deck + tracker.opp.zones.hand + tracker.opp.zones.life,
-  },
-};
-
-function freshSide() {
-  return { list: null, cards: {}, zones: { deck: 41, hand: 5, life: 4 } };
-}
-
-function loadTracker() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(TRACKER_KEY));
-    if (saved && saved.me && saved.opp) return saved;
-  } catch { }
-  return { me: freshSide(), opp: freshSide() };
-}
-
-let tracker = loadTracker();
-const unresolved = { me: [], opp: [] };
-const lastWarnings = { me: [], opp: [] };
-const renderToken = { me: 0, opp: 0 };
-
-function saveTracker() {
-  localStorage.setItem(TRACKER_KEY, JSON.stringify(tracker));
-}
-
-function panelEl(sideKey, role) {
-  return document.querySelector(`.panel[data-side="${sideKey}"] [data-role="${role}"]`);
-}
-
-function buildPanels() {
-  const wrap = $("tracker-panels");
-  for (const [sideKey, cfg] of Object.entries(SIDES)) {
-    const panel = el("div", "panel");
-    panel.dataset.side = sideKey;
-    panel.innerHTML =
-      `<div class="panel-head"><h3>${cfg.label}</h3>` +
-      `<button class="btn btn-ghost" type="button" data-role="reset">Reset</button></div>` +
-      `<p class="panel-sub">${cfg.sub}</p>` +
-      `<details class="deckload"><summary>Paste decklist (optional)</summary>` +
-      `<textarea data-role="list-text" spellcheck="false"` +
-      ` placeholder="4x Nico Robin (OP02-037)&#10;2x OP01-029 Radical Beam!!&#10;Leader: OP05-041 ..."></textarea>` +
-      `<button class="btn btn-primary" type="button" data-role="list-load">Load list</button></details>` +
-      `<div class="list-status" data-role="list-status"></div>` +
-      `<div class="zones" data-role="zones"></div>` +
-      `<div class="addcard">` +
-      `<input data-role="add-input" autocomplete="off" spellcheck="false"` +
-      ` placeholder="Add a card when you see it - type a name..." aria-label="Add tracked card">` +
-      `<div class="typeahead" data-role="ta" hidden></div></div>` +
-      `<div class="tracked-list" data-role="cards"></div>`;
-
-    panel.querySelector('[data-role="reset"]').addEventListener("click", () => resetSide(sideKey));
-    panel.querySelector('[data-role="list-load"]').addEventListener("click", () => loadList(sideKey));
-    const addInput = panel.querySelector('[data-role="add-input"]');
-    addInput.addEventListener("input", () => onAddInput(sideKey, addInput.value));
-    addInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        const first = panel.querySelector('[data-role="ta"] .ta-item');
-        if (first) first.click();
-      } else if (e.key === "Escape") {
-        hideTa(sideKey);
-      }
-    });
-    const zones = panel.querySelector('[data-role="zones"]');
-    zones.addEventListener("click", (e) => {
-      const btn = e.target.closest(".stepbtn");
-      if (btn) bumpZone(sideKey, btn.dataset.zone, Number(btn.dataset.delta));
-    });
-    zones.addEventListener("change", (e) => {
-      const input = e.target.closest('[data-zone-input]');
-      if (input) setZone(sideKey, input.dataset.zoneInput, Number(input.value));
-    });
-    const cards = panel.querySelector('[data-role="cards"]');
-    cards.addEventListener("click", (e) => {
-      const row = e.target.closest(".tracked");
-      if (!row) return;
-      if (e.target.closest(".tc-del")) { removeCard(sideKey, row.dataset.id); return; }
-      const btn = e.target.closest(".stepbtn");
-      if (btn) bumpSeen(sideKey, row.dataset.id, Number(btn.dataset.delta));
-    });
-    const status = panel.querySelector('[data-role="list-status"]');
-    status.addEventListener("click", (e) => {
-      const skip = e.target.closest(".cand-skip");
-      if (skip) {
-        unresolved[sideKey].splice(Number(skip.dataset.unmatched), 1);
-        renderListStatus(sideKey);
-        return;
-      }
-      const cand = e.target.closest(".cand");
-      if (cand) resolveUnmatched(sideKey, cand);
-    });
-
-    wrap.appendChild(panel);
-  }
-}
-
-function resetSide(sideKey) {
-  tracker[sideKey] = freshSide();
-  unresolved[sideKey] = [];
-  lastWarnings[sideKey] = [];
-  saveTracker();
-  renderSide(sideKey);
-}
-
-function bumpZone(sideKey, zone, delta) {
-  setZone(sideKey, zone, (tracker[sideKey].zones[zone] || 0) + delta);
-}
-
-function setZone(sideKey, zone, value) {
-  if (!Number.isFinite(value)) return;
-  const clamped = Math.max(0, Math.min(60, Math.round(value)));
-  if (tracker[sideKey].zones[zone] === clamped) return;
-  tracker[sideKey].zones[zone] = clamped;
-  saveTracker();
-  renderToken[sideKey]++;
-  renderZones(sideKey);
-  refreshOdds(sideKey);
-}
-
-function refreshOdds(sideKey) {
-  for (const card of Object.values(tracker[sideKey].cards)) {
-    updateOdds(sideKey, card.id);
-  }
-}
-
-async function loadList(sideKey) {
-  const text = panelEl(sideKey, "list-text").value.trim();
-  if (!text) return;
-  let body;
-  try {
-    const res = await fetch("/api/decklist", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    if (!res.ok) throw new Error();
-    body = await res.json();
-  } catch {
-    lastWarnings[sideKey] = ["Could not resolve the decklist. Is the server running?"];
-    unresolved[sideKey] = [];
-    renderListStatus(sideKey);
-    return;
-  }
-  tracker[sideKey].list = { cards: body.cards, leader: body.leader, total: body.total };
-  for (const card of Object.values(tracker[sideKey].cards)) {
-    const { cap, inList } = listCap(sideKey, card.id);
-    card.cap = cap;
-    card.note = tracker[sideKey].list && !inList ? "not in pasted list" : null;
-  }
-  unresolved[sideKey] = body.unmatched;
-  lastWarnings[sideKey] = body.warnings;
-  tracker[sideKey].zones = {
-    deck: Math.max(0, body.total - 9),
-    hand: 5,
-    life: 4,
-  };
-  saveTracker();
-  renderSide(sideKey);
-}
-
-function listCap(sideKey, cardId) {
-  const list = tracker[sideKey].list;
-  if (!list) return { cap: DEFAULT_CAP, inList: false };
-  const match = list.cards.find((c) => normId(c.id) === normId(cardId));
-  return match ? { cap: match.count, inList: true } : { cap: DEFAULT_CAP, inList: false };
-}
-
-function resolveUnmatched(sideKey, candBtn) {
-  const index = Number(candBtn.dataset.unmatched);
-  const cardId = candBtn.dataset.card;
-  const count = Number(candBtn.dataset.count);
-  const entry = unresolved[sideKey][index];
-  if (!entry) return;
-  tracker[sideKey].list.cards.push({
-    id: cardId,
-    name: entry.candidates.find((c) => c.id === cardId)?.name || cardId,
-    count,
-    image_url: null,
-  });
-  tracker[sideKey].list.total += count;
-  lastWarnings[sideKey] = lastWarnings[sideKey].filter((w) => !w.startsWith("Total is"));
-  if (tracker[sideKey].list.total !== 50) {
-    lastWarnings[sideKey].push(
-      `Total is ${tracker[sideKey].list.total} cards (standard is 50)`
-    );
-  }
-  if (count > 4) {
-    lastWarnings[sideKey].push(`${cardId}: ${count} copies (max 4 per card)`);
-  }
-  unresolved[sideKey].splice(index, 1);
-  saveTracker();
-  renderSide(sideKey);
-}
-
-function renderSide(sideKey) {
-  renderZones(sideKey);
-  renderListStatus(sideKey);
-  renderCards(sideKey);
-}
-
-function renderZones(sideKey) {
-  const cfg = SIDES[sideKey];
-  const st = tracker[sideKey];
-  const wrap = panelEl(sideKey, "zones");
-  wrap.innerHTML = "";
-  for (const zone of cfg.zones) {
-    const z = el("div", "zone");
-    z.innerHTML =
-      `<span class="zone-label">${zone}</span>` +
-      `<button class="stepbtn" type="button" data-zone="${zone}" data-delta="-1">−</button>` +
-      `<input type="number" min="0" max="60" value="${st.zones[zone]}" data-zone-input="${zone}">` +
-      `<button class="stepbtn" type="button" data-zone="${zone}" data-delta="1">+</button>`;
-    wrap.appendChild(z);
-  }
-  const total = el("div", "zone total");
-  total.innerHTML = `<span class="zone-label">pool</span> <b>${cfg.pool()}</b>`;
-  wrap.appendChild(total);
-}
-
-function renderListStatus(sideKey) {
-  const st = tracker[sideKey];
-  const wrap = panelEl(sideKey, "list-status");
-  wrap.innerHTML = "";
-  for (const warning of lastWarnings[sideKey]) {
-    wrap.appendChild(el("div", "warn-line", warning));
-  }
-  for (const [index, entry] of unresolved[sideKey].entries()) {
-    const box = el("div", "unmatched-line");
-    box.appendChild(el("div", "line-text", `${entry.count}x ${entry.line}`));
-    const cands = el("div", "candidates");
-    if (entry.candidates.length) {
-      for (const cand of entry.candidates) {
-        const btn = el("button", "cand");
-        btn.type = "button";
-        btn.dataset.unmatched = index;
-        btn.dataset.card = cand.id;
-        btn.dataset.count = entry.count;
-        const meta = [cand.card_type, cand.cost != null ? `cost ${cand.cost}` : null]
-          .filter(Boolean).join(" · ");
-        btn.textContent = `${cand.name} ${cand.id} (${meta})`;
-        cands.appendChild(btn);
-      }
-    } else {
-      const note = el("span", "hint");
-      note.textContent = "no match found in the card database";
-      cands.appendChild(note);
-    }
-    const skip = el("button", "cand-skip");
-    skip.type = "button";
-    skip.dataset.unmatched = index;
-    skip.textContent = "skip";
-    cands.appendChild(skip);
-    box.appendChild(cands);
-    wrap.appendChild(box);
-  }
-  if (st.list) {
-    const loaded = el("div", "list-loaded");
-    const leaderNote = st.list.leader ? ` · Leader: ${st.list.leader.name} ${st.list.leader.id}` : "";
-    loaded.appendChild(
-      el("span", null, `Loaded ${st.list.total} cards from list${leaderNote}`)
-    );
-    const details = el("details");
-    const summary = el("summary", null, `List contents (${st.list.cards.length} entries)`);
-    details.appendChild(summary);
-    const rows = el("div", "list-rows");
-    for (const c of st.list.cards) {
-      const row = el("div", "lr");
-      row.innerHTML =
-        `<b>${c.count}</b> <span>${escapeHtml(c.name)}</span> <span class="cid">${escapeHtml(c.id)}</span>`;
-      rows.appendChild(row);
-    }
-    details.appendChild(rows);
-    loaded.appendChild(details);
-    wrap.appendChild(loaded);
-  }
-}
-
-function renderCards(sideKey) {
-  const cfg = SIDES[sideKey];
-  const st = tracker[sideKey];
-  const wrap = panelEl(sideKey, "cards");
-  wrap.innerHTML = "";
-  renderToken[sideKey]++;
-  const cards = Object.values(st.cards);
-  if (!cards.length) {
-    wrap.appendChild(el("div", "tracked-empty", "No cards tracked - add one when you see it."));
-    return;
-  }
-  for (const card of cards) {
-    const row = el("div", "tracked");
-    row.dataset.id = card.id;
-    if (card.image_url) {
-      const img = el("img", "tc-img");
-      img.src = card.image_url;
-      img.alt = card.name;
-      img.loading = "lazy";
-      img.addEventListener("error", () => img.replaceWith(makeThumb(card.id)));
-      row.appendChild(img);
-    } else {
-      row.appendChild(makeThumb(card.id));
-    }
-    const main = el("div", "tc-main");
-    const top = el("div", "tc-top");
-    const nameSpan = el("span", "tc-name", card.name);
-    top.appendChild(nameSpan);
-    top.appendChild(el("span", "tc-id", card.id));
-    if (card.note) top.appendChild(el("span", "tc-note", card.note));
-    main.appendChild(top);
-    const odds = el("div", "tc-odds");
-    odds.dataset.role = "odds";
-    for (const key of Object.keys(cfg.samples())) {
-      odds.appendChild(el("span", "odd", "…"));
-    }
-    main.appendChild(odds);
-    row.appendChild(main);
-    const seen = el("div", "tc-seen");
-    const del = el("button", "tc-del");
-    del.type = "button";
-    del.title = "Remove";
-    del.textContent = "×";
-    seen.appendChild(del);
-    const dec = el("button", "stepbtn");
-    dec.type = "button";
-    dec.dataset.delta = "-1";
-    dec.textContent = "−";
-    seen.appendChild(dec);
-    const num = el("span", "seen-num");
-    num.innerHTML = seenHtml(card);
-    seen.appendChild(num);
-    const inc = el("button", "stepbtn");
-    inc.type = "button";
-    inc.dataset.delta = "1";
-    inc.textContent = "+";
-    seen.appendChild(inc);
-    row.appendChild(seen);
-    wrap.appendChild(row);
-    updateOdds(sideKey, card.id);
-  }
-}
-
-function seenHtml(card) {
-  const full = card.seen >= card.cap;
-  return `${full ? `<span class="full">${card.seen}</span>` : card.seen}<small>/${card.cap}</small>`;
-}
-
-function makeThumb(cardId) {
-  const ph = el("div", "tc-ph");
-  ph.textContent = cardId;
-  return ph;
-}
-
-function addCard(sideKey, found) {
-  const st = tracker[sideKey];
-  const existing = st.cards[found.id];
-  if (existing) {
-    bumpSeen(sideKey, found.id, 1);
-    return;
-  }
-  const { cap, inList } = listCap(sideKey, found.id);
-  st.cards[found.id] = {
-    id: found.id,
-    name: found.name,
-    image_url: found.image_url || null,
-    cap,
-    seen: 1,
-    note: st.list && !inList ? "not in pasted list" : null,
-  };
-  saveTracker();
-  renderCards(sideKey);
-}
-
-function removeCard(sideKey, cardId) {
-  delete tracker[sideKey].cards[cardId];
-  saveTracker();
-  renderCards(sideKey);
-}
-
-function bumpSeen(sideKey, cardId, delta) {
-  const card = tracker[sideKey].cards[cardId];
-  if (!card) return;
-  const next = Math.max(0, Math.min(card.cap, card.seen + delta));
-  if (next === card.seen) return;
-  card.seen = next;
-  const row = rowEl(sideKey, card.id);
-  if (row) row.querySelector(".seen-num").innerHTML = seenHtml(card);
-  saveTracker();
-  renderToken[sideKey]++;
-  updateOdds(sideKey, card.id);
-}
-
-function rowEl(sideKey, cardId) {
-  return document.querySelector(
-    `.panel[data-side="${sideKey}"] .tracked[data-id="${cardId}"]`
-  );
-}
-
-async function updateOdds(sideKey, cardId) {
-  const cfg = SIDES[sideKey];
-  const card = tracker[sideKey].cards[cardId];
-  if (!card) return;
-  const remaining = card.cap - card.seen;
-  const oddsEl = rowEl(sideKey, card.id)?.querySelector('[data-role="odds"]');
-  if (!oddsEl) return;
-  if (remaining <= 0) {
-    oddsEl.innerHTML = "";
-    oddsEl.appendChild(el("span", "all-seen", `all ${card.cap} accounted for`));
-    return;
-  }
-  const pool = cfg.pool();
-  if (pool <= 0) {
-    paintZoneHint(oddsEl, remaining, pool);
-    return;
-  }
-  const samples = cfg.samples();
-  const token = renderToken[sideKey];
-  const data = await apiOdds(remaining, pool, samples);
-  if (token !== renderToken[sideKey]) return;
-  oddsEl.innerHTML = "";
-  if (!data) {
-    paintZoneHint(oddsEl, remaining, pool);
-    return;
-  }
-  for (const [key, value] of Object.entries(data.samples)) {
-    const odd = el("span", "odd" + (value.at_least_one >= 0.999 ? " done" : ""));
-    odd.innerHTML =
-      `<b>${pct0(value.at_least_one)}</b> ${escapeHtml(cfg.labels[key] || key)}`;
-    odd.title =
-      `exact ${pct1(value.at_least_one)} · expected ${value.expected.toFixed(2)} copies`;
-    oddsEl.appendChild(odd);
-  }
-}
-
-function paintZoneHint(oddsEl, remaining, pool) {
-  oddsEl.innerHTML = "";
-  const hint = el("span", "odd bad", remaining > pool ? "zone sizes are off" : "pool is empty");
-  hint.title = `${remaining} copies remaining but pool is ${pool} - adjust deck/hand/life`;
-  oddsEl.appendChild(hint);
-}
-
-/* tracker typeahead */
-
-let taTimer = null;
-
-function onAddInput(sideKey, value) {
-  clearTimeout(taTimer);
-  const q = value.trim();
-  if (!q) { hideTa(sideKey); return; }
-  taTimer = setTimeout(() => runTa(sideKey, q), 250);
-}
-
-function hideTa(sideKey) {
-  const box = panelEl(sideKey, "ta");
-  if (box) box.hidden = true;
-}
-
-async function runTa(sideKey, q) {
-  let results;
-  try {
-    const res = await fetch(`/api/cards/quick?q=${encodeURIComponent(q)}&k=5`);
-    if (!res.ok) throw new Error();
-    results = (await res.json()).results;
-  } catch {
-    return;
-  }
-  const box = panelEl(sideKey, "ta");
-  if (!box) return;
-  box.innerHTML = "";
-  if (!results.length) {
-    box.appendChild(el("div", "ta-empty", "No cards found - try the card name."));
-  }
-  for (const c of results) {
-    const item = el("button", "ta-item");
-    item.type = "button";
-    const meta = [c.card_type, c.cost != null ? `cost ${c.cost}` : null].filter(Boolean).join(" · ");
-    item.innerHTML =
-      `<span>${escapeHtml(c.name)}</span> <span class="ta-id">${escapeHtml(c.id)}</span>` +
-      `<span class="ta-meta">${escapeHtml(meta)}</span>`;
-    item.addEventListener("click", () => {
-      hideTa(sideKey);
-      panelEl(sideKey, "add-input").value = "";
-      addCard(sideKey, c);
-    });
-    box.appendChild(item);
-  }
-  box.hidden = false;
-}
-
-document.addEventListener("click", (e) => {
-  if (!e.target.closest(".addcard")) {
-    hideTa("me");
-    hideTa("opp");
-  }
-});
-
-buildPanels();
-renderSide("me");
-renderSide("opp");
 
 /* ---------- drills ---------- */
 
@@ -1553,13 +739,15 @@ function renderDrillStats() {
   const acc = drillStats.answered
     ? Math.round((100 * drillStats.correct) / drillStats.answered) + "%" : "-";
   box.innerHTML =
-    `answered <b>${drillStats.answered}</b>` +
-    ` · correct <b>${drillStats.correct}</b> (${acc})` +
-    ` · streak <b>${drillStats.streak}</b>` +
-    ` · best <b>${drillStats.best}</b>`;
+    `<span>Answered <b>${drillStats.answered}</b></span>` +
+    `<span>Correct <b>${drillStats.correct}</b> (${acc})</span>` +
+    `<span>Streak <b>${drillStats.streak}</b></span>` +
+    `<span>Best <b>${drillStats.best}</b></span>`;
 }
 
 function renderDrillScenario() {
+  $("mat").hidden = true;
+  if ($("mode").value === "board") return matchScenario();
   drill = genScenario();
   drillAnswered = false;
   const prompt = $("drill-prompt");
@@ -1600,6 +788,7 @@ async function answerDrill(bucketIndex) {
     btn.disabled = true;
   }
   const data = await apiOdds(d.remaining, d.pool, { q: d.sample });
+  if (d !== drill) return;
   if (!data) {
     drillAnswered = false;
     for (const btn of $("drill-buckets").querySelectorAll("button")) {
@@ -1614,16 +803,7 @@ async function answerDrill(bucketIndex) {
   const exact = data.samples.q.at_least_one;
   const truth = bucketOf(exact * 100);
   const correct = truth === bucketIndex;
-  drillStats.answered += 1;
-  if (correct) {
-    drillStats.correct += 1;
-    drillStats.streak += 1;
-    drillStats.best = Math.max(drillStats.best, drillStats.streak);
-  } else {
-    drillStats.streak = 0;
-  }
-  saveDrillStats();
-  renderDrillStats();
+  score(correct);
 
   for (const btn of $("drill-buckets").querySelectorAll("button")) {
     const index = Number(btn.dataset.bucket);
@@ -1650,7 +830,8 @@ async function answerDrill(bucketIndex) {
 
 $("drill-next").addEventListener("click", renderDrillScenario);
 renderDrillStats();
-renderDrillScenario();
 </script>
+<script src="/static/matches.js"></script>
+<script src="/static/builder.js"></script>
 </body>
 </html>

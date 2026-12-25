@@ -7,6 +7,7 @@ from glnavigator.db.cards import (
     init_schema,
     insert_cards,
     insert_sets,
+    official_catalog,
     rebuild_fts,
 )
 from glnavigator.db.vectors import get_vector_store
@@ -97,14 +98,25 @@ def ingest(
     cards = [card for card in (normalize_card(r) for r in snapshot.get("cards", [])) if card]
     sets = [s for s in (normalize_set(r) for r in snapshot.get("sets", [])) if s]
 
-    card_set_ids = {c["set_id"] for c in cards if c["set_id"]}
-    known_ids = {s["id"] for s in sets}
-    for orphan in sorted(card_set_ids - known_ids):
-        sets.append({"id": orphan, "name": orphan})
-
     conn = connect(db_path)
     try:
         init_schema(conn)
+        # Preserve official English rules and new releases on snapshot rebuilds.
+        official = official_catalog(conn)
+        official.pop("series", None)
+        if official:
+            merged = {card["id"]: card for card in cards}
+            for key, card in official.items():
+                if key in merged:
+                    card["price"] = merged[key]["price"]
+                merged[key] = card
+            cards = list(merged.values())
+
+        card_set_ids = {c["set_id"] for c in cards if c["set_id"]}
+        known_ids = {s["id"] for s in sets}
+        for orphan in sorted(card_set_ids - known_ids):
+            sets.append({"id": orphan, "name": orphan})
+
         conn.execute("DELETE FROM cards")
         conn.execute("DELETE FROM sets")
         insert_sets(conn, sets)
