@@ -79,8 +79,11 @@ function deal(s, random) {
   s.enemyDon ??= 0;
   s.enemyRested ??= donLimit(s.defender) - s.enemyDon;
   s.enemyTrash = [...(s.enemyTrash || [])];
-  const pool = remainingCards(s.defender, [...ids(s.enemy), ...s.enemyTrash]);
+  // A previously revealed hand card cannot also be dealt into the trash.
+  const known = s.knownCounter ? [s.knownCounter] : [];
+  const pool = remainingCards(s.defender, [...ids(s.enemy), ...s.enemyTrash, ...known]);
   s.enemyTrash.push(...take(pool, int(6, 10), random));
+  pool.push(...known);
   s.enemyDeck = pool.length - s.hidden - s.life;
   s.hand = [...(s.hand || [])];
   s.ownLife ??= int(1, 3);
@@ -165,17 +168,28 @@ const tactics = [
       ...rested("OP18-034", "EB02-017", "OP18-027"),
       ["OP18-075", "Active Stage"],
     ],
-    hand: ["OP18-029", "OP18-072", "OP18-031"],
+    ownLife: 1,
+    knownCounter: "OP17-056",
+    // Keep a Stage and a second 1K alongside Chopper. These two rolls replace
+    // the random Life and fourth card so later daily questions stay stable.
+    hand(random) {
+      return [
+        "OP18-029",
+        "OP18-072",
+        take(["OP18-031", "EB02-017", "OP18-061"], 1, random)[0],
+        take(["OP18-076", "OP18-077", "OP18-078"], 1, random)[0],
+      ];
+    },
     don: 9,
-    q: "After you play Chopper, when should you use Thousand Sunny so Chopper can attack the opposing Leader three times?",
+    q: "Push for lethal or pivot? Which line pressures Rocks and survives the swing back if they defend?",
     setup:
-      "Chopper stays in play. Keep it at 6K and target the opposing Leader.",
+      "Don Marlon returned Rocks Pirates (+2K Counter) to their hand. All your attacks go at Leader. Next turn expect 9K, 8K, 7K and 6K at your Leader, with no removal or extra attacks. Your last Life gives no defense.",
     choices: [
-      "After Chopper rests on its second attack",
-      "Immediately after Chopper’s first re-stand",
-      "Before Chopper’s first attack",
+      "Play The Franky Family. Use Sunny to ready Franky, then swing 7K with the Character and 9K with Leader.",
+      "Play Chopper. Swing three times at 6K using Sunny, then send the boosted Leader at 8K.",
+      "Attach all 9 DON!! to Leader and swing 14K. Then use Sunny to ready Franky and swing 7K.",
     ],
-    why: "Rush lets Chopper attack now. Its first attack readies it once. Sunny only adds an attack if you wait until Chopper rests again. Pay DON!! −2 and rest Sunny for the third swing.",
+    why: "Rocks can block twice, spend +2K on a 6K Chopper swing and take the other hit. Even 14K can be blocked. Pivot instead: pay 5 for The Franky Family, return 2 rested DON!! for Sunny and attach the remaining 4 active DON!! to Leader. On defense, block 9K, take 8K, pitch the Stage for +3K against 7K, then use Chopper and your other +1K against 6K. Without a blocker you need at least +9K across three battles.",
   },
   {
     attacker: "buggy",
@@ -246,6 +260,7 @@ function boardPuzzle(index, random) {
     leader: "5K · active",
     ...tactics[index],
   };
+  if (typeof s.hand === "function") s.hand = s.hand(random);
   deal(s, random);
   s.setup ??=
     "Use the visible board. The opponent’s hand and Life are unknown.";

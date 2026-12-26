@@ -101,6 +101,22 @@ test("the unblockable play names the event in both the answer and explanation", 
   }
 });
 
+test("Franky can pivot to a blocker and keep exactly 5K Counter", () => {
+  const { dailySet, dayNumber } = setup();
+  const today = dayNumber(new Date(2026, 11, 27));
+  for (let week = 0; week < 52; week++) {
+    const [s] = dailySet(today + 7 * week);
+    assert.equal(s.life, 1);
+    assert.equal(s.ownLife, 1);
+    assert.equal(s.don, 9);
+    assert.deepEqual([...s.hand.slice(0, 2)], ["OP18-029", "OP18-072"]);
+    assert.ok(["OP18-031", "EB02-017", "OP18-061"].includes(s.hand[2]));
+    assert.ok(["OP18-076", "OP18-077", "OP18-078"].includes(s.hand[3]));
+    assert.ok(s.enemyTrash.filter(id => id === "OP17-056").length < 4);
+    assert.match(s.choices[s.answer], /Play The Franky Family/);
+  }
+});
+
 test("local midnight resets answers; only completed consecutive days extend a streak", () => {
   const { loadDaily, dayNumber, localStorage } = setup();
   const day = dayNumber(new Date(2026, 2, 8, 23, 59));
