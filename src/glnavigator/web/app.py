@@ -57,6 +57,14 @@ class DecklistRequest(BaseModel):
     text: str = Field(min_length=1, max_length=DECKLIST_TEXT_MAX)
 
 
+class CurveRequest(BaseModel):
+    leader: str
+    opponent: str
+    cards: dict[str, Annotated[int, Field(ge=1, le=4)]] = Field(max_length=50)
+    first: bool
+    focus: str | None = None
+
+
 def sse(payload: dict) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
@@ -82,6 +90,104 @@ def create_app(
     app = FastAPI(title="Grand Line Navigator", version="0.1.0")
     app.mount("/static", StaticFiles(directory=STATIC_DIR))
     app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    @app.post("/api/curve")
+    def curve(request: CurveRequest) -> StreamingResponse:
+        with closing(connect(db_path)) as conn:
+            db = official_catalog(conn)
+        meta = json.loads((STATIC_DIR / "oplay.json").read_text())["leaders"]
+        enemy = meta.get(request.opponent)
+        own = meta.get(request.leader, {})
+        if (
+            not enemy
+            or request.leader not in db
+            or db[request.leader]["card_type"] != "Leader"
+            or sum(request.cards.values()) != 50
+            or not request.cards.keys() <= db.keys()
+            or request.focus
+            and (
+                request.focus not in db
+                or request.focus not in request.cards
+                and request.focus not in own.get("usage", {})
+            )
+        ):
+            raise HTTPException(422, "Invalid matchup or card")
+
+        def describe(card_id: str, owner: str = "MINE") -> str:
+            c = db[card_id]
+            cost = c["cost"]
+            leader = request.leader if owner == "MINE" else request.opponent
+            if (
+                leader == "OP09-042"
+                and c["card_type"] == "Character"
+                and "Cross Guild" in (c["sub_types"] or "")
+            ):
+                cost = f"{cost} (or 5 DON!! + discard via Buggy)"
+            return (
+                f"{card_id} {c['name']} {c['card_type']} {c['sub_types']} "
+                f"cost {cost} power {c['power']} counter {c['counter']}: "
+                f"{c['effect_text']}"
+            )
+
+        def deck(leader: str, cards: dict, owner: str) -> str:
+            return "\n".join(
+                [
+                    f"{owner}: {describe(leader, owner)}",
+                    *(f"{owner} {n}x {describe(i, owner)}" for i, n in cards.items()),
+                ]
+            )
+
+        task = (
+            "Name two main-deck cards to look for in the opening five, early and late plays, attack order, "
+            "a fallback if disrupted and two specific tech choices with tradeoffs."
+        )
+        if own and not request.focus:
+            alternatives = [
+                f"{describe(i)} ({g} of {own['results'][0]} appearances, typically {n} copies)"
+                for i, (g, n) in own["usage"].items()
+                if i in db and i not in request.cards
+            ][:5]
+            task += "\nPossible additions outside my list:\n" + "\n".join(alternatives)
+        if request.focus:
+            usage = own.get("usage", {}).get(request.focus)
+            sample = (
+                f"{usage[0]} of {own['results'][0]} ranked appearances"
+                if usage
+                else "unlisted"
+            )
+            task = (
+                f"Evaluate MY card: {describe(request.focus)}. Usage: {sample}. "
+                f"I run {request.cards.get(request.focus, 0)} copies. "
+                "Write exactly three short lines: verdict (keep/cut/test, 0-4 copies); "
+                "one reason based on its printed effect; one matchup tradeoff. "
+                "Do not speculate about turn numbers or effects outside the text."
+            )
+        prompt = (
+            f"My deck going {'first' if request.first else 'second'}:\n"
+            f"{deck(request.leader, request.cards, 'MINE')}\nOpponent:\n"
+            f"{deck(request.opponent, enemy['cards'], 'ENEMY')}\n{task}"
+        )
+        messages = [
+            {
+                "role": "system",
+                "content": "Coach One Piece Card Game in under 180 words. "
+                "Use only supplied card effects and lists. Respect costs and conditions. "
+                "DON!! is a separate resource deck. It cannot be drawn or kept in hand. "
+                "A mulligan replaces all five opening cards. Leaders start on the field. "
+                "First starts with 1 DON!!, second with 2, add 2 to cap 10. Neither player "
+                "attacks on their first turn. New Characters need Rush to attack. "
+                "Distinguish suggestions from measured usage. Plain text.",
+            },
+            {"role": "user", "content": prompt},
+        ]
+
+        def tokens() -> Iterator[str]:
+            try:
+                yield from provider_factory().chat_stream(messages)
+            except (ConnectionError, httpx.HTTPError):
+                yield "\nLocal AI unavailable. Check Ollama and try again."
+
+        return StreamingResponse(tokens(), media_type="text/plain")
 
     @app.get("/api/catalog")
     def catalog() -> dict:

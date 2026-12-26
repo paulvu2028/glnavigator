@@ -594,6 +594,7 @@ async function start() {
   initFilters(data.series);
   renderDeck();
   browse();
+  initCurve().catch((e) => ($("curve-summary").textContent = e.message));
   await initMatches();
 }
 start().catch((e) => {

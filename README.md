@@ -5,12 +5,23 @@ interactions, and effects, and get answers grounded in the real card database wi
 citations back to card IDs. Includes a live game tracker and odds drills to train
 in-game card counting.
 
-Phase 1 of a three-phase project:
+## Best Curve
 
-1. **Card knowledge base + RAG chat** (this phase): full card database, hybrid
-   keyword + semantic search, retrieval-augmented chat with a local LLM
-2. Agentic deck coach: paste a decklist, get analysis; describe a strategy, get a deck
-3. Meta intelligence: tournament decklist ingestion, meta reports, matchup coach
+Open `/#curve` and paste an OPlay v2 deck-builder URL or a list with one
+`4xOP09-056` entry per line and a Leader. Imports stay in the browser.
+Change a play to recalculate subsequent turns for that side. The planner
+ranks plays by heuristics, with extra lines for Buggy, OP13 Luffy and ST38
+Crocodile. It assumes ideal hands, surviving Characters, and normal DON!!
+progression. It does not resolve a full game or validate tournament legality.
+Draw percentages cover the cards in one play, independently of earlier plays.
+
+`oplay.json` combines [OPlay's ranked leader results](https://oplaytcg.com/en/meta-stats)
+and [deck statistics](https://oplaytcg.com/api/meta/decks/en) for the seven-day
+window published December 25, 2026. Each opponent uses the first popular
+50-card list available in the English catalog. Results store games, wins,
+games going first and wins going first. Usage stores appearances and modal
+copy count. The snapshot is static. AI reviews send both lists to the
+configured model via `/api/curve`; check suggestions against card text.
 
 ## How it works
 

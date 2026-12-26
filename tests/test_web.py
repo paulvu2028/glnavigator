@@ -376,3 +376,34 @@ def test_quick_search_validates_query(client):
     assert client.get("/api/cards/quick", params={"q": ""}).status_code == 422
     assert client.get("/api/cards/quick").status_code == 422
     assert client.get("/api/cards/quick", params={"q": "x", "k": 99}).status_code == 422
+
+
+def test_curve_supplies_both_decks_and_usage_to_local_model(tmp_path, monkeypatch):
+    from glnavigator.web import app
+
+    leaders = json.loads((app.STATIC_DIR / "oplay.json").read_text())["leaders"]
+    deck = leaders["OP09-042"]["cards"]
+    opponent = leaders["OP13-001"]["cards"]
+    database = {i: dict(FAKE_CARDS[0], name=i) for i in [*deck, *opponent]}
+    for i in ["OP09-042", "OP13-001"]:
+        database[i] = dict(FAKE_CARDS[0], name=i, card_type="Leader")
+    monkeypatch.setattr(app, "official_catalog", lambda conn: database)
+    provider = CapturingProvider()
+    client = TestClient(
+        create_app(provider_factory=lambda: provider, db_path=tmp_path / "db")
+    )
+    payload = {
+        "leader": "OP09-042",
+        "cards": deck,
+        "opponent": "OP13-001",
+        "first": True,
+        "focus": "ST25-003",
+    }
+    assert client.post("/api/curve", json=payload).text == "".join(ANSWER_TOKENS)
+    prompt = provider.captured[-1]["content"]
+    assert "ENEMY 4x OP18-031" in prompt and "MINE 4x ST25-003" in prompt
+    assert "73643 of 73697" in prompt
+    assert (
+        client.post("/api/curve", json=dict(payload, focus="UNKNOWN")).status_code
+        == 422
+    )

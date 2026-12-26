@@ -274,6 +274,7 @@
   }
 </style>
 <link rel="stylesheet" href="/static/table.css">
+<link rel="stylesheet" href="/static/curve.css">
 </head>
 <body>
 
@@ -290,6 +291,7 @@
     </div>
     <nav class="tabs" role="tablist" aria-label="Views">
       <button class="tab" role="tab" aria-selected="true" data-view="builder-view">Deck Builder</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="curve-view">Best Curve</button>
       <button class="tab" role="tab" aria-selected="false" data-view="chat-view">Chat</button>
       <button class="tab" id="tab-drills" role="tab" aria-selected="false" data-view="drills-view">Drills</button>
     </nav>
@@ -348,6 +350,33 @@
     <button id="jump">View deck</button>
   </section>
   <dialog id="preview"></dialog>
+  <section class="view" id="curve-view" role="tabpanel" aria-label="Deck best curve simulation">
+    <h2>Deck best curve simulation</h2>
+    <p>Card analysis against top meta decks</p>
+    <details id="curve-import">
+      <summary>Import deck · OPlay link or text</summary>
+      <textarea id="curve-text" aria-label="Deck list or OPlay link" placeholder="Paste an OPlay deck-builder link or one entry per line, e.g. 1xOP09-042"></textarea>
+      <button id="curve-load">Analyze deck</button>
+      <button id="curve-builder">Use my Deck Builder list</button>
+      <button id="curve-example">Load Buggy example</button>
+      <div role="alert" id="curve-error"></div>
+    </details>
+    <div class="curve-tools">
+      <label>Opponent<select id="curve-vs"></select></label>
+      <label>Turn order<select id="curve-seat"><option value="1">I go first</option><option value="2">I go second</option></select></label>
+      <button id="curve-ai">Ask AI for a game plan</button>
+    </div>
+    <div id="curve-summary">Loading ranked lists...</div>
+    <div id="curve-report" hidden></div>
+    <div id="curve-tabs">
+      <button data-panel="turns">Perfect curve</button>
+      <button data-panel="tech">Tech cards</button>
+      <button data-panel="compare">Compare</button>
+      <button data-panel="meta">Matchups</button>
+    </div>
+    <div id="curve-panel"></div>
+    <p id="curve-source"></p>
+  </section>
   <dialog id="paste"><h2>Import deck</h2><p>Enter one card per line. Import replaces this side's deck and seen counts.</p><textarea id="decktext" rows="10" maxlength="8000" placeholder="Leader: OP18-001&#10;4x OP18-002"></textarea><p id="issue"></p><div class="line"><button id="cancel">Cancel</button><button class="gold" id="import">Import</button></div></dialog>
   <section class="view" id="drills-view" role="tabpanel" aria-label="Practice drills">
     <div class="drill-wrap">
@@ -414,7 +443,7 @@ function activateTab(viewId) {
 }
 const HASH_TO_VIEW = {
   "#chat": "chat-view", "#search": "builder-view", "#builder": "builder-view",
-  "#tracker": "builder-view", "#drills": "drills-view",
+  "#tracker": "builder-view", "#drills": "drills-view", "#curve": "curve-view",
 };
 const openTracker = location.hash === "#tracker";
 if (HASH_TO_VIEW[location.hash]) activateTab(HASH_TO_VIEW[location.hash]);
@@ -700,6 +729,8 @@ renderDrillStats();
 <script src="/static/field.js"></script>
 <script src="/static/search-odds.js"></script>
 <script src="/static/matches.js"></script>
+<script src="/static/curve.js"></script>
+<script src="/static/curve-page.js"></script>
 <script src="/static/builder.js"></script>
 </body>
 </html>

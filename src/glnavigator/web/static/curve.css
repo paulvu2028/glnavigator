@@ -1,0 +1,352 @@
+main:has(#curve-view.active) {
+  max-width: 1200px;
+}
+#curve-view {
+  font-size: 14px;
+  line-height: 1.5;
+  --sea: #78dfd3;
+  --rose: #ffb3a2;
+}
+#curve-view h2 {
+  font-size: 31px;
+}
+#curve-view p {
+  color: var(--muted);
+  margin: 5px 0 16px;
+}
+#curve-view :is(button, select, textarea, input) {
+  background: #0c1523;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  padding: 9px 12px;
+  max-width: 100%;
+  cursor: pointer;
+}
+#curve-view button:hover,
+#curve-view select:hover {
+  border-color: var(--accent);
+}
+#curve-import,
+#curve-report {
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+#curve-import summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+#curve-view textarea {
+  display: block;
+  width: 100%;
+  height: 150px;
+  margin: 12px 0;
+  font: 13px/1.5 var(--mono);
+  cursor: text;
+}
+#curve-error {
+  color: var(--rose);
+}
+.curve-tools {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin: 15px 0;
+  flex-wrap: wrap;
+}
+.curve-tools label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  min-width: 0;
+  flex: auto;
+}
+#curve-view :is(#curve-ai, #curve-load) {
+  background: var(--accent);
+  color: #161d2a;
+  font-weight: 700;
+  padding: 10px 16px;
+}
+#curve-summary {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(
+    100deg,
+    #14353e,
+    #121e2e 47%,
+    #121e2e 53%,
+    #402935
+  );
+  padding: 16px;
+  gap: 10px;
+  align-items: center;
+}
+.curve-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--rose);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.curve-head:last-child {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+#curve-view .curve-art {
+  display: block;
+  padding: 0;
+  flex: none;
+  overflow: hidden;
+  width: 70px;
+  border-radius: 6px;
+}
+.curve-head.mine {
+  color: var(--sea);
+}
+#curve-view .watch {
+  color: #acdce8;
+}
+.curve-art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 0.715;
+  object-fit: cover;
+}
+#curve-view small {
+  display: block;
+  font-size: 12px;
+}
+#curve-summary strong {
+  display: block;
+  font: 600 25px var(--serif);
+}
+.curve-stat {
+  text-align: center;
+  color: var(--accent);
+}
+#curve-summary .curve-stat strong {
+  font: 700 27px var(--sans);
+}
+#curve-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 10px;
+}
+#curve-tabs button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.curve-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.curve-play,
+.tech-row {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  background: var(--panel);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--sea);
+  align-items: start;
+}
+.curve-play.opposing {
+  border-left-color: var(--rose);
+}
+.curve-play > div + div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.curve-don {
+  color: var(--sea);
+  text-align: center;
+}
+.opposing .curve-don {
+  color: var(--rose);
+}
+.curve-don b {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.curve-plays {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 16px;
+}
+#curve-view .curve-plays .curve-art {
+  width: 38px;
+}
+.swing {
+  color: var(--accent);
+  font-weight: 550;
+}
+#curve-report {
+  margin-top: 14px;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+#curve-report button {
+  float: right;
+}
+#curve-report b {
+  color: var(--accent);
+}
+#curve-report div {
+  margin: 8px 0;
+}
+#curve-view .meta-row {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  width: 100%;
+  text-align: left;
+  gap: 8px;
+  margin: 4px 0;
+}
+#curve-view input {
+  width: 100%;
+  cursor: text;
+}
+.tech-row {
+  margin-top: 8px;
+  border-left: none;
+  align-items: center;
+}
+.tech-row > div {
+  flex: 1;
+}
+.tech-row .tech-stats {
+  flex: 0 0 85px;
+  text-align: center;
+}
+.tech-stats b {
+  color: var(--sea);
+  font-size: 18px;
+}
+.tech-stats button {
+  margin-top: 8px;
+}
+#curve-view #curve-source {
+  margin-top: 18px;
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  nav.tabs .tab {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+  main:has(#curve-view.active) {
+    padding: 14px 9px;
+  }
+  #curve-view h2 {
+    font-size: 24px;
+  }
+  .curve-grid {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .curve-play:nth-child(even) {
+    margin-bottom: 10px;
+  }
+  .curve-head,
+  .curve-head:last-child {
+    flex-direction: column;
+    text-align: center;
+    gap: 5px;
+  }
+  #curve-summary {
+    padding: 10px 4px;
+    gap: 4px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #curve-summary strong {
+    font-size: 16px;
+  }
+  #curve-view small {
+    font-size: 11px;
+  }
+  #curve-view .curve-art {
+    width: 49px;
+  }
+  .curve-tools {
+    gap: 6px;
+  }
+  .curve-tools label:first-child {
+    width: 100%;
+  }
+  #curve-view #curve-ai,
+  #curve-view #curve-tabs button {
+    font-size: 12px;
+    padding: 10px 8px;
+  }
+  .tech-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 10px;
+    gap: 8px;
+  }
+  .tech-row > div:first-of-type {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .tech-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .tech-stats button {
+    margin: 0;
+  }
+  #curve-view .meta-row {
+    grid-template-columns: 1fr 1fr;
+    font-size: 12px;
+  }
+  .curve-play {
+    padding: 12px;
+    gap: 10px;
+  }
+}
+#curve-panel input {
+  margin-top: 10px;
+}
+.card-advice:not(:empty) {
+  margin-top: 10px;
+  padding: 10px;
+  background: #0a1824;
+  border-radius: 6px;
+  white-space: pre-line;
+  color: #a3d9d9;
+  overflow-wrap: anywhere;
+}
+.card-advice:not(:empty)::before {
+  display: block;
+  content: "AI suggestion";
+  color: var(--accent);
+  font-weight: 600;
+}
+#curve-view select.change-play {
+  width: 128px;
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.curve-play > div + div {
+  grid-template-columns: minmax(0, 1fr);
+}
+#curve-panel > select {
+  margin: 0 8px 8px 0;
+}
