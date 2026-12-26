@@ -11,7 +11,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.gzip import GZipMiddleware
@@ -227,8 +227,15 @@ def create_app(
         return FileResponse(path, headers={"Cache-Control": "public, max-age=604800"})
 
     @app.get("/")
-    def index() -> FileResponse:
-        return FileResponse(STATIC_DIR / "index.html")
+    def index() -> HTMLResponse:
+        # A new page must never reuse an older script with incompatible globals.
+        def versioned(match: re.Match[str]) -> str:
+            asset = STATIC_DIR / match[1]
+            return f"{match[0]}?v={asset.stat().st_mtime_ns}"
+
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        html = re.sub(r'/static/([\w-]+\.(?:js|css))(?=")', versioned, html)
+        return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/health")
     def health() -> dict:

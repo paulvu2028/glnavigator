@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -131,6 +132,11 @@ def test_index_serves_html(client):
     assert res.status_code == 200
     assert "Grand Line Navigator" in res.text
     assert "text/html" in res.headers["content-type"]
+    assert res.headers["cache-control"] == "no-cache"
+    scripts = re.findall(r'<script src="([^"]+)"', res.text)
+    assert all(re.fullmatch(r"/static/[\w-]+\.js\?v=\d+", url) for url in scripts)
+    matches = next(url for url in scripts if "/matches.js?" in url)
+    assert client.get(matches).text == client.get("/static/matches.js").text
 
 
 def test_health_reports_database_and_llm(client):
