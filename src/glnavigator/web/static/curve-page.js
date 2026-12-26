@@ -37,7 +37,78 @@ async function initCurve() {
   }
   const key = "gln-curve-list";
   const label = (id) => `${get(id).color} ${get(id).name} · ${id}`;
-  for (const id in meta) vs.add(new Option(label(id), id));
+  function leaderLabel(id) {
+    const card = get(id);
+    const row = el("span", "leader-label");
+    const image = pic(card);
+    image.alt = "";
+    const text = el("span");
+    text.append(
+      el("b", "", card.name),
+      el("small", "", `${card.color} · ${id}`),
+    );
+    row.append(image, text);
+    return row;
+  }
+  const menu = $("opponent-menu");
+  const search = $("opponent-search");
+  const options = $("opponent-options");
+  function closeMenu() {
+    menu.hidden = true;
+    vs.setAttribute("aria-expanded", "false");
+  }
+  function filterLeaders() {
+    const terms = search.value.split(/\s+/).map(clean);
+    options.replaceChildren();
+    for (const id in meta) {
+      const text = clean(label(id));
+      if (!terms.every((term) => text.includes(term))) continue;
+      const choice = button("", () => {
+        closeMenu();
+        vs.value = id;
+        render();
+        vs.focus();
+      });
+      choice.append(leaderLabel(id));
+      if (id === vs.value) choice.setAttribute("aria-current", "true");
+      options.append(choice);
+    }
+    if (!options.childElementCount)
+      options.append(el("small", "", "No matching Leaders."));
+    options.scrollTop = 0;
+  }
+  vs.onclick = () => {
+    if (!menu.hidden) return closeMenu();
+    search.value = "";
+    menu.hidden = false;
+    vs.setAttribute("aria-expanded", "true");
+    filterLeaders();
+    search.focus();
+  };
+  search.oninput = filterLeaders;
+  menu.onkeydown = (event) => {
+    const current = event.target;
+    if (event.key === "Escape") {
+      closeMenu();
+      vs.focus();
+    } else if (event.key === "Enter" && current === search) {
+      options.querySelector("button")?.click();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      (current === search
+        ? options.firstElementChild
+        : current.nextElementSibling
+      )?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      (current.previousElementSibling || search).focus();
+    }
+  };
+  for (const event of ["pointerdown", "focusin"]) {
+    document.addEventListener(event, (e) => {
+      if (!menu.hidden && !vs.parentElement.contains(e.target)) closeMenu();
+    });
+  }
   vs.value = "OP13-001";
   function load(text) {
     try {
@@ -62,7 +133,7 @@ async function initCurve() {
         ...Object.entries(decks.me.counts).map(([i, n]) => `${n}x${i}`),
       ].join("\n"),
     );
-  vs.onchange = seat.onchange = render;
+  seat.onchange = render;
   $("curve-ai").onclick = () => ask();
   for (const b of $("curve-tabs").children)
     b.onclick = () => {
@@ -92,6 +163,7 @@ async function initCurve() {
     report.hidden = true;
     first = seat.value === "1";
     enemy = { leader: vs.value, ...meta[vs.value] };
+    vs.replaceChildren(leaderLabel(enemy.leader));
     const [g, w, gf, wf] = meta[list.leader]?.matchups[enemy.leader] || [
       0, 0, 0, 0,
     ];
@@ -230,7 +302,7 @@ async function initCurve() {
         "meta-row",
       );
       b.append(
-        el("b", "", label(id)),
+        leaderLabel(id),
         el("span", "", `${fmt(g)} games`),
         el("span", "", `First ${rate(wf, gf)}`),
         el("span", "", `Second ${rate(w - wf, g - gf)}`),

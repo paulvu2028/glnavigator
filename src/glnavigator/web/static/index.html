@@ -362,7 +362,14 @@
       <div role="alert" id="curve-error"></div>
     </details>
     <div class="curve-tools">
-      <label>Opponent<select id="curve-vs"></select></label>
+      <div class="opponent-picker">
+        <span id="opponent-label">Opponent</span>
+        <button id="curve-vs" aria-labelledby="opponent-label curve-vs" aria-expanded="false" aria-controls="opponent-menu"></button>
+        <div id="opponent-menu" hidden>
+          <input id="opponent-search" type="search" placeholder="Search name, color or card ID" aria-label="Find a Leader">
+          <div id="opponent-options"></div>
+        </div>
+      </div>
       <label>Turn order<select id="curve-seat"><option value="1">I go first</option><option value="2">I go second</option></select></label>
       <button id="curve-ai">Ask AI for a game plan</button>
     </div>

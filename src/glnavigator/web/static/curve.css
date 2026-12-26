@@ -58,12 +58,67 @@ main:has(#curve-view.active) {
   margin: 15px 0;
   flex-wrap: wrap;
 }
-.curve-tools label {
+.curve-tools label,
+.opponent-picker {
   display: grid;
   gap: 4px;
   color: var(--muted);
   min-width: 0;
   flex: auto;
+}
+.opponent-picker {
+  position: relative;
+  flex: 2 1 330px;
+}
+#curve-view #curve-vs,
+#curve-view #opponent-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  gap: 8px;
+}
+#curve-vs::after {
+  content: "▾";
+  color: var(--accent);
+}
+.leader-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.leader-label img {
+  width: 40px;
+  aspect-ratio: 0.715;
+  flex: none;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--panel);
+}
+#opponent-menu {
+  position: absolute;
+  z-index: 3;
+  inset: calc(100% + 4px) 0 auto;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: 0 12px 32px #0008;
+}
+#opponent-options {
+  margin-top: 6px;
+  max-height: min(355px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#curve-view #opponent-options button[aria-current],
+#curve-view #opponent-options button:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 #curve-view :is(#curve-ai, #curve-load) {
   background: var(--accent);
@@ -210,6 +265,7 @@ main:has(#curve-view.active) {
 }
 #curve-view .meta-row {
   display: grid;
+  align-items: center;
   grid-template-columns: 2fr repeat(3, 1fr);
   width: 100%;
   text-align: left;
@@ -284,8 +340,8 @@ main:has(#curve-view.active) {
   .curve-tools {
     gap: 6px;
   }
-  .curve-tools label:first-child {
-    width: 100%;
+  .opponent-picker {
+    flex-basis: 100%;
   }
   #curve-view #curve-ai,
   #curve-view #curve-tabs button {
@@ -311,8 +367,12 @@ main:has(#curve-view.active) {
     margin: 0;
   }
   #curve-view .meta-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, auto);
     font-size: 12px;
+  }
+  .meta-row .leader-label {
+    grid-column: 1 / -1;
+    font-size: 14px;
   }
   .curve-play {
     padding: 12px;
