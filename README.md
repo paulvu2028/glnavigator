@@ -95,8 +95,12 @@ uv run pytest                                    # run tests
   one copy in the indicated sample, without replacement. Unlisted cards assume
   four copies. Both sides and their notes persist in browser local storage.
 - **Drills**: Standard mix alternates between finding a winning attack sequence
-  and estimating lethal odds. Card odds uses the same tournament lists. Click a
-  card to read its effects or a player link to view the source deck on Egman.
+  and estimating lethal odds. The two fields mirror the [official playsheet](https://en.onepiece-cardgame.com/pdf/playsheet.pdf).
+  Rested cards appear sideways. Click a card for its effects or a player link
+  for the source deck on Egman. Card odds alternates two search questions with
+  an opponent read. For searches, count unknown Life in the pool and exclude
+  known bottom cards. The example reveal highlights cards meeting the question's
+  target, which may be narrower than the search effect.
 - **Chat**: Streams answers with clickable citations. Run the snapshot ingest
   after the official refresh to update the optional semantic index.
 
@@ -116,8 +120,8 @@ Lethal odds assumes a random unknown pool and optimal defense. The counter
 puzzles have exactly one more attack than Life plus blockers, so stopping any
 one attack with Counter saves the defender. The last-Life Trigger puzzle
 separately accounts for Cross Guild searching the next four cards. These
-calculations apply to the displayed conditions only. Run `node --test
-tests/lethal.test.cjs` for the probability and eligibility checks.
+calculations apply to the displayed conditions only. Run `node --test tests/*.test.cjs`
+for the probability and eligibility checks.
 
 Example questions for chat:
 

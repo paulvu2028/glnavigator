@@ -41,63 +41,6 @@ function sourceLinks(...keys) {
     box.append(a);
   }
 }
-function lane(label, sub, cards) {
-  const row = el("div", "lane"),
-    tag = el("b", "", label);
-  tag.append(el("small", "", sub));
-  row.append(tag);
-  for (const [id, note] of cards) {
-    const c = catalog.get(id);
-    const tile = button("", () => inspect(c), "mini"),
-      image = pic(c);
-    image.loading = "eager";
-    tile.append(image, el("span", "", note || c.name));
-    row.append(tile);
-  }
-  return row;
-}
-function showPosition(s) {
-  const enemy = regionalDecks[s.defender],
-    own = regionalDecks[s.attacker];
-  $("drill-prompt").replaceChildren(
-    el("small", "", s.title),
-    el("div", "drill-q", s.q),
-    el("div", "conditions", s.setup),
-  );
-  const mat = $("mat");
-  mat.hidden = false;
-  mat.replaceChildren(
-    lane(
-      "Opponent",
-      `${s.life} Life · ${s.hidden ?? s.enemyHand.length} in hand`,
-      [[enemy.leader, "5K Leader"], ...s.enemy],
-    ),
-  );
-  if (s.enemyHand?.length) {
-    const revealed = lane(
-      "Their hand",
-      "Revealed",
-      s.enemyHand.map((id) => [id]),
-    );
-    revealed.classList.add("revealed");
-    mat.append(revealed);
-  }
-  mat.append(
-    lane("Your field", `${s.don} active DON!!`, [
-      [own.leader, s.leader],
-      ...s.field,
-    ]),
-  );
-  if (s.hand.length)
-    mat.append(
-      lane(
-        "Your hand",
-        "Tap to inspect",
-        s.hand.map((id) => [id]),
-      ),
-    );
-  sourceLinks(s.attacker, s.defender);
-}
 const attacks = ["OP09-042", "OP16-056", "OP09-048", "ST25-003"];
 function percentageChoices(p) {
   const value = Number((p * 100).toFixed(1));
@@ -131,6 +74,7 @@ function triggerPuzzle() {
     defender: "buggy",
     life: 1,
     enemyHand: [],
+    enemyDeck: size - 1,
     enemy: [["OP09-048", "Active blocker"]],
     leader: "6K · +1 DON!!",
     field: [
@@ -199,6 +143,9 @@ function oddsPuzzle() {
     defender,
     life,
     hidden: hand,
+    enemyDeck: size - hand - life,
+    enemyDon: 0,
+    enemyRested: 8,
     enemy,
     leader: labels[0],
     field: labels.slice(1).map((note, i) => [attacks[i + 1], note]),
@@ -216,6 +163,7 @@ const tactics = [
     attacker: "buggy",
     defender: "rocks",
     life: 0,
+    enemyDon: 0,
     enemyHand: ["OP17-056", "OP17-052"],
     enemy: [
       ["OP17-046", "Active blocker"],
@@ -241,6 +189,7 @@ const tactics = [
     attacker: "buggy",
     defender: "franky",
     life: 1,
+    enemyDon: 0,
     enemyHand: ["OP18-075"],
     enemy: [["OP18-072", "Active blocker"]],
     leader: "5K · active",
@@ -274,6 +223,7 @@ const tactics = [
     ],
     hand: ["OP15-075", "OP15-077", "OP15-074"],
     don: 1,
+    rested: 5,
     q: "What forces lethal through Kaido, Gloriosa and a last Life worth 1K?",
     setup:
       "Enel’s Leader ability is spent. Five other DON!! are rested. Their only hand card has no Counter. No triggers or further draws.",
@@ -315,6 +265,7 @@ const tactics = [
     attacker: "buggy",
     defender: "enel",
     life: 1,
+    enemyDon: 0,
     enemyHand: ["OP15-075"],
     enemy: [
       ["ST10-010", "Active blocker"],
@@ -395,9 +346,80 @@ const tactics = [
     why: "Cabaji and Mohji both have Blocker because two large Characters are present. OP17-055 can target either Xebec. The 12K Character beats 5K plus the 3K event, while an unblockable 5K would be countered.",
   }),
 ];
+let searchIndex = 0,
+  cardRound = 0;
+function searchPuzzle() {
+  const rule = searches[searchIndex++ % searches.length];
+  const list = regionalDecks[rule.key],
+    searcher = catalog.get(rule.id);
+  const cards = Object.entries(list.cards).flatMap(([id, n]) =>
+    Array(n).fill(id),
+  );
+  const total = cards.filter((id) => rule.hit(catalog.get(id))).length;
+  cards.splice(cards.indexOf(rule.id), 1);
+  const hand = [rule.id];
+  for (let i = 0; i < 3; i++)
+    hand.push(...cards.splice(randInt(0, cards.length - 1), 1));
+  const life = randInt(1, 3),
+    deck = randInt(23, 33),
+    bottom = pick([0, 0, 3, 4]);
+  // Deal known zones first. Face-down Life remains exchangeable with the random
+  // part of the deck. Cards previously placed on the bottom cannot be searched.
+  const pool = deck + life - bottom;
+  const draw = (n) =>
+    Array.from(
+      { length: n },
+      () => cards.splice(randInt(0, cards.length - 1), 1)[0],
+    );
+  const count = (ids) => ids.filter((id) => rule.hit(catalog.get(id))).length;
+  const exposed = draw(cards.length - deck - life);
+  const out = count([...hand, ...exposed]),
+    buried = count(draw(bottom));
+  const field = exposed
+    .filter((id) => catalog.get(id).card_type === "Character")
+    .slice(0, 2)
+    .map((id, i) => [id, i ? "Rested" : "Active"]);
+  const stage = exposed.find((id) => catalog.get(id).card_type === "Stage");
+  if (stage) field.push([stage, "Stage"]);
+  const reveal = draw(rule.look).map((id) => [id, rule.hit(catalog.get(id))]);
+  const hits = total - out - buried;
+  const p = searchChance(pool, hits, rule.look, rule.minimum);
+  const bottomNote = bottom
+    ? ` The bottom ${bottom} cards include ${buried} ${buried === 1 ? "hit" : "hits"}.`
+    : "";
+  const formula =
+    rule.minimum === 2
+      ? "Subtract the chances of zero hits and exactly one hit from 100%."
+      : "Subtract the chance of missing every card from 100%.";
+  const attacker = rule.key,
+    defender = "rocks";
+  return {
+    title: `Card odds · Top ${rule.look} search`,
+    attacker,
+    defender,
+    field,
+    enemy: [
+      ["OP17-046", "Active blocker"],
+      ["OP17-045", "Rested"],
+    ],
+    hand,
+    ownTrash: exposed.length - field.length,
+    reveal,
+    searcher: rule.id,
+    ownDeck: deck,
+    ownLife: life,
+    don: searcher.cost,
+    focus: rule.id,
+    q: `Play ${searcher.name.replace(/\.$/, "")}. What are the odds the top ${rule.look} contain ${rule.target}?`,
+    setup: `${total} hits in the list. ${out} already accounted for outside deck and Life, including your hand.${bottomNote} Life is unknown. Assume the rest is random.`,
+    ...percentageChoices(p),
+    why: `${hits} live ${hits === 1 ? "hit" : "hits"} (${total} − ${out} − ${buried}) among ${pool} unknowns: ${deck} in deck + ${life} Life − ${bottom} known bottom cards. ${formula} Sampling ${rule.look} without replacement gives ${pct1(p)}.`,
+  };
+}
 function cardOdds() {
-  const key = pick(Object.keys(regionalDecks)),
-    d = regionalDecks[key];
+  if (cardRound++ % 3 !== 2) return searchPuzzle();
+  const defender = pick(Object.keys(regionalDecks)),
+    d = regionalDecks[defender];
   const id = pick(Object.keys(d.cards).filter((id) => d.cards[id] >= 2));
   const c = catalog.get(id),
     total = d.cards[id],
@@ -412,27 +434,26 @@ function cardOdds() {
     ["in Life", life],
     ["in the next two draws", 2],
   ]);
-  $("drill-prompt").replaceChildren(
-    el("small", "", "Card odds · Opponent read"),
-    el(
-      "div",
-      "drill-q",
-      `What are the odds at least one ${c.name} is ${zone}?`,
-    ),
-    el(
-      "div",
-      "conditions",
-      `${total} in the list · ${seen} accounted for · ${deck} in deck · ${hand} in hand · ${life} Life. Assume a random distribution.`,
-    ),
-  );
-  $("mat").replaceChildren(
-    lane("Opponent", "Target card", [
-      [d.leader, "Leader"],
-      [id, id],
-    ]),
-  );
-  sourceLinks(key);
-  return { remaining, pool, sample };
+  const p = searchChance(pool, remaining, sample);
+  return {
+    title: "Card odds · Opponent read",
+    q: `What are the odds at least one ${c.name} is ${zone}?`,
+    setup: `${total} in the list · ${seen} accounted for. Assume the remaining cards are randomly distributed.`,
+    focus: id,
+    attacker: defender === "buggy" ? "franky" : "buggy",
+    defender,
+    life,
+    hidden: hand,
+    enemyDeck: deck,
+    enemyTrash: 50 - pool - 2,
+    enemy: Object.keys(d.cards)
+      .filter((key) => key !== id && catalog.get(key).card_type === "Character")
+      .slice(0, 2)
+      .map((key) => [key, "Rested"]),
+    field: [],
+    ...percentageChoices(p),
+    why: `${remaining} remaining copies among ${pool} unknowns (${deck} deck + ${hand} hand + ${life} Life). Sampling ${sample} without replacement gives ${pct1(p)} for at least one copy.`,
+  };
 }
 let queue = [],
   oddsRound = 0,
@@ -441,11 +462,14 @@ function matchScenario(mode) {
   if (!queue.length) queue = [...tactics];
   const odds = mode === "lethal" || (mode === "mixed" && nextOdds);
   if (mode === "mixed") nextOdds = !nextOdds;
-  const s = odds
-    ? ++oddsRound % 3 === 0
-      ? triggerPuzzle()
-      : oddsPuzzle()
-    : queue.splice(randInt(0, queue.length - 1), 1)[0]();
+  const s =
+    mode === "odds"
+      ? cardOdds()
+      : odds
+        ? ++oddsRound % 3 === 0
+          ? triggerPuzzle()
+          : oddsPuzzle()
+        : queue.splice(randInt(0, queue.length - 1), 1)[0]();
   drill = s;
   drillAnswered = false;
   showPosition(s);
@@ -455,7 +479,7 @@ function matchScenario(mode) {
   feedback.hidden = true;
   $("drill-next").hidden = true;
   const order = s.choices.map((_, i) => i);
-  if (!odds)
+  if (!odds && mode !== "odds")
     for (let i = order.length - 1; i > 0; i--) {
       const j = randInt(0, i);
       [order[i], order[j]] = [order[j], order[i]];
@@ -479,6 +503,19 @@ function matchScenario(mode) {
         ),
         el("div", "", s.why),
       );
+      if (s.reveal) {
+        const cards = el("div", "reveal");
+        for (const [id, hit] of s.reveal) {
+          const tile = face(id);
+          tile.append(el("small", "", hit ? "Target" : "Other"));
+          tile.classList.toggle("hit", hit);
+          cards.append(tile);
+        }
+        feedback.append(
+          el("p", "", "Example search · tap a card to inspect"),
+          cards,
+        );
+      }
       $("drill-next").hidden = false;
       $("drill-next").scrollIntoView({ block: "nearest" });
     });

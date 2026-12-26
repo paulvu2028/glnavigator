@@ -354,12 +354,13 @@
       <div class="line"><h2>Practice drills</h2><select id="mode" aria-label="Drill type"><option value="mixed">Standard mix</option><option value="board">Find lethal</option><option value="lethal">Lethal odds</option><option value="odds">Card odds</option></select></div>
       <div class="drill-stats" id="drill-stats"></div>
       <div class="drill-card">
+        <div id="mat" hidden aria-label="Match field"></div>
         <div class="drill-prompt" id="drill-prompt"></div>
-        <div id="mat" hidden></div>
-        <div id="sources"></div>
+        <div class="decisions">
         <div class="drill-buckets" id="drill-buckets"></div>
         <div class="drill-feedback" id="drill-feedback" hidden></div>
         <div class="drill-actions"><button class="btn btn-primary" id="drill-next" hidden>Next scenario</button></div>
+        <div id="sources"></div></div>
       </div>
     </div>
   </section>
@@ -645,37 +646,10 @@ chatLog.addEventListener("click", (e) => {
 
 /* ---------- shared helpers ---------- */
 
-function pct0(v) { return Math.round(v * 100) + "%"; }
 function pct1(v) { return (v * 100).toFixed(1) + "%"; }
 
-async function apiOdds(copies, pool, samples) {
-  try {
-    const res = await fetch("/api/odds", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ copies, pool, samples }),
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
 /* ---------- drills ---------- */
-
 const DRILL_KEY = "gln-drills-v1";
-const BUCKETS = [
-  { label: "<5%", lo: 0, hi: 5 },
-  { label: "5-15%", lo: 5, hi: 15 },
-  { label: "15-30%", lo: 15, hi: 30 },
-  { label: "30-50%", lo: 30, hi: 50 },
-  { label: "50%+", lo: 50, hi: Infinity },
-];
-
-function bucketOf(p) {
-  return BUCKETS.findIndex((b) => p >= b.lo && p < b.hi);
-}
 
 function randInt(lo, hi) {
   return lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -713,73 +687,7 @@ function renderDrillStats() {
 }
 
 function renderDrillScenario() {
-  if (!regionalDecks) return;
-  const mode = $("mode").value;
-  if (mode !== "odds") return matchScenario(mode);
-  drill = cardOdds();
-  drillAnswered = false;
-  const buckets = $("drill-buckets");
-  buckets.innerHTML = "";
-  for (const [index, bucket] of BUCKETS.entries()) {
-    const btn = el("button");
-    btn.type = "button";
-    btn.textContent = bucket.label;
-    btn.dataset.bucket = index;
-    btn.addEventListener("click", () => answerDrill(index));
-    buckets.appendChild(btn);
-  }
-  const feedback = $("drill-feedback");
-  feedback.hidden = true;
-  feedback.innerHTML = "";
-  $("drill-next").hidden = true;
-}
-
-async function answerDrill(bucketIndex) {
-  if (!drill || drillAnswered) return;
-  drillAnswered = true;
-  const d = drill;
-  for (const btn of $("drill-buckets").querySelectorAll("button")) {
-    btn.disabled = true;
-  }
-  const data = await apiOdds(d.remaining, d.pool, { q: d.sample });
-  if (d !== drill) return;
-  if (!data) {
-    drillAnswered = false;
-    for (const btn of $("drill-buckets").querySelectorAll("button")) {
-      btn.disabled = false;
-    }
-    const feedback = $("drill-feedback");
-    feedback.hidden = false;
-    feedback.className = "drill-feedback bad";
-    feedback.textContent = "Could not compute odds. Is the server running?";
-    return;
-  }
-  const exact = data.samples.q.at_least_one;
-  const truth = bucketOf(exact * 100);
-  const correct = truth === bucketIndex;
-  score(correct);
-
-  for (const btn of $("drill-buckets").querySelectorAll("button")) {
-    const index = Number(btn.dataset.bucket);
-    btn.classList.toggle("picked", index === bucketIndex);
-    btn.classList.toggle("truth", index === truth);
-  }
-
-  const feedback = $("drill-feedback");
-  feedback.hidden = false;
-  feedback.className = "drill-feedback " + (correct ? "good" : "bad");
-  const verdict = correct
-    ? `Correct - it's <b>${pct1(exact)}</b> (${BUCKETS[truth].label}).`
-    : `Not quite - it's <b>${pct1(exact)}</b> (${BUCKETS[truth].label}), you picked ${BUCKETS[bucketIndex].label}.`;
-  const mathPath =
-    `<b>${d.remaining}</b> copies in ~<b>${d.pool}</b> unknowns` +
-    ` ≈ <b>${pct1(data.per_card)}</b> per card` +
-    ` → sample of ${d.sample}: 1−(1−p)^${d.sample} ≈ <b>${pct1(data.samples.q.rough)}</b>` +
-    ` (exact ${pct1(exact)}, expected ${data.samples.q.expected.toFixed(2)} copies)`;
-  feedback.innerHTML =
-    `<div class="verdict">${verdict}</div>` +
-    `<p class="math-path">${mathPath}</p>`;
-  $("drill-next").hidden = false;
+  if (regionalDecks) matchScenario($("mode").value);
 }
 
 $("drill-next").addEventListener("click", () => {
@@ -789,6 +697,8 @@ $("drill-next").addEventListener("click", () => {
 renderDrillStats();
 </script>
 <script src="/static/lethal.js"></script>
+<script src="/static/field.js"></script>
+<script src="/static/search-odds.js"></script>
 <script src="/static/matches.js"></script>
 <script src="/static/builder.js"></script>
 </body>
