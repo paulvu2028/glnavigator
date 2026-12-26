@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grand Line Navigator</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: #101a2c;
+    --panel-2: #0d1524;
+    --border: #1e2a40;
+    --border-soft: #16203444;
+    --text: #e8ecf4;
+    --muted: #93a0b4;
+    --faint: #5d6b81;
+    --accent: #e3b34c;
+    --accent-soft: #e3b34c26;
+    --user-bubble: #223250;
+    --danger: #e5484d;
+    --ok: #46c98b;
+    --radius: 10px;
+    --color-red: #e5484d;
+    --color-blue: #4c8dff;
+    --color-green: #35c46f;
+    --color-purple: #a678f0;
+    --color-black: #39435414;
+    --color-yellow: #f2d24b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(1200px 500px at 70% -10%, #16233d 0%, transparent 60%),
+      radial-gradient(900px 400px at 10% 110%, #131f36 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    background: #0c14228c;
+    backdrop-filter: blur(6px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand svg { flex: none; }
+  .brand h1 {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .brand small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+  nav.tabs { display: flex; gap: 4px; margin-left: auto; }
+  .tab {
+    appearance: none;
+    background: none;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color .15s, background .15s, border-color .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: #e3b34c40;
+  }
+  .status { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--faint); }
+  .status .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--faint);
+    display: inline-block; margin-right: 5px;
+    vertical-align: 1px;
+  }
+  .status .item[data-ok="true"] .dot { background: var(--ok); }
+  .status .item[data-ok="false"] .dot { background: var(--danger); }
+  .status .item[data-ok="loading"] .dot { background: var(--accent); }
+
+  main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 24px 20px 40px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Chat */
+  #chat-log { flex: 1; overflow-y: auto; padding: 6px 2px 18px; scroll-behavior: smooth; }
+  .msg { margin: 14px 0; display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .msg-body { max-width: 78%; }
+  .msg.user .msg-body {
+    background: var(--user-bubble);
+    border: 1px solid #2c3d5f;
+    padding: 10px 16px;
+    border-radius: 16px 16px 4px 16px;
+    white-space: pre-wrap;
+  }
+  .msg.assistant .msg-body { max-width: 92%; }
+  .msg-label {
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .answer { color: var(--text); }
+  .answer p { margin: 0 0 10px; }
+  .answer p:last-child { margin-bottom: 0; }
+  .answer ul, .answer ol { margin: 4px 0 10px; padding-left: 22px; }
+  .answer li { margin: 3px 0; }
+  .answer h4 { margin: 14px 0 6px; font-size: 15px; color: #f0cd7e; }
+  .answer code {
+    font-family: var(--mono); font-size: 13px;
+    background: #0a1220; border: 1px solid var(--border);
+    padding: 1px 5px; border-radius: 5px;
+  }
+  .answer .card-ref {
+    appearance: none; font: inherit;
+    font-family: var(--mono); font-size: 12.5px;
+    color: #f0cd7e; background: var(--accent-soft);
+    border: 1px solid #e3b34c40; border-radius: 6px;
+    padding: 0 6px; cursor: pointer;
+  }
+  .answer .card-ref:hover { background: #e3b34c3d; }
+  .sources { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .sources summary {
+    cursor: pointer; padding: 7px 12px;
+    font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); background: var(--panel-2);
+    list-style: none; user-select: none;
+  }
+  .sources summary::before { content: "+ "; color: var(--faint); }
+  .sources[open] summary::before { content: "- "; }
+  .sources table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .sources td { padding: 6px 12px; border-top: 1px solid var(--border-soft); }
+  .sources .src-id { font-family: var(--mono); color: #f0cd7e; white-space: nowrap; }
+  .sources .src-name { font-weight: 600; }
+  .sources .src-meta { color: var(--muted); white-space: nowrap; }
+  .thinking { display: inline-flex; gap: 5px; padding: 8px 0; }
+  .thinking span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--faint);
+    animation: bob 1.2s infinite ease-in-out;
+  }
+  .thinking span:nth-child(2) { animation-delay: .18s; }
+  .thinking span:nth-child(3) { animation-delay: .36s; }
+  @keyframes bob { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+  .chat-error {
+    border: 1px solid #e5484d55; background: #e5484d14;
+    color: #f1a3a6; border-radius: var(--radius);
+    padding: 10px 14px; font-size: 14px;
+  }
+  .hero { text-align: center; padding: 48px 12px 20px; }
+  .hero h2 { font-family: var(--serif); font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+  .hero p { color: var(--muted); margin: 0 0 26px; }
+  .suggestions { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin: 0 auto; }
+  .suggestion {
+    appearance: none; font: inherit; text-align: left;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 16px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .suggestion:hover { border-color: #e3b34c55; background: #13203a; }
+  .composer {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .composer textarea {
+    flex: 1; resize: none; font: inherit; color: var(--text);
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 11px 14px;
+    min-height: 45px; max-height: 160px; outline: none;
+    transition: border-color .15s;
+  }
+  .composer textarea:focus { border-color: #e3b34c66; }
+  .composer textarea:disabled { opacity: .55; }
+  .btn {
+    appearance: none; font: inherit; font-weight: 600;
+    border-radius: var(--radius); border: 1px solid transparent;
+    padding: 11px 18px; cursor: pointer;
+    transition: filter .15s, opacity .15s;
+  }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn-primary { background: var(--accent); color: #211a07; }
+  .btn-primary:not(:disabled):hover { filter: brightness(1.08); }
+  .btn-ghost { background: none; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:not(:disabled):hover { color: var(--text); border-color: #2c3d5f; }
+  .hint { color: var(--faint); font-size: 12px; margin: 8px 2px 0; }
+
+  /* Drills */
+  .drill-wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .drill-stats {
+    display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted);
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 16px;
+  }
+  .drill-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .drill-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .drill-prompt { font-size: 15.5px; line-height: 1.6; }
+  .drill-prompt .drill-q { color: var(--f0cd7e); font-weight: 600; }
+  .drill-prompt .drill-setup { color: var(--muted); font-size: 13.5px; margin-top: 6px; font-family: var(--mono); }
+  .drill-buckets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .drill-buckets button {
+    appearance: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 999px; padding: 9px 18px;
+    transition: border-color .15s, background .15s;
+  }
+  .drill-buckets button:hover { border-color: #e3b34c55; background: #16223b; }
+  .drill-buckets button:disabled { opacity: .45; cursor: default; }
+  .drill-buckets button.picked { border-color: #4c8dff88; background: #223250; }
+  .drill-buckets button.truth { border-color: #46c98b88; background: #0f2a1e; }
+  .drill-buckets button.picked.truth { border-color: #46c98b; }
+  .drill-feedback { border-radius: var(--radius); padding: 14px 16px; font-size: 14px; }
+  .drill-feedback.good { border: 1px solid #46c98b55; background: #46c98b12; }
+  .drill-feedback.bad { border: 1px solid #e5484d55; background: #e5484d14; }
+  .drill-feedback .verdict { font-weight: 700; }
+  .drill-feedback.good .verdict { color: var(--ok); }
+  .drill-feedback.bad .verdict { color: var(--danger); }
+  .drill-feedback .math-path {
+    margin: 8px 0 0; color: var(--muted); font-size: 13px; font-family: var(--mono); line-height: 1.7;
+  }
+  .drill-feedback .math-path b { color: var(--text); }
+  .drill-actions { display: flex; justify-content: flex-end; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    color: var(--faint); font-size: 12.5px;
+    padding: 14px 20px; text-align: center;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #233250; border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  @media (max-width: 640px) {
+    .header-inner { gap: 10px; }
+    .brand small { display: none; }
+    .status { order: 3; width: 100%; margin-left: 0; }
+    .msg-body { max-width: 94% !important; }
+    .effect { max-width: 200px; }
+    .panels { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="stylesheet" href="static/table.css?v=dfc5f0fb301e">
+<link rel="stylesheet" href="static/curve.css?v=dfc5f0fb301e">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+        <circle cx="17" cy="17" r="15" stroke="#e3b34c" stroke-width="1.6"/>
+        <circle cx="17" cy="17" r="2.4" fill="#e3b34c"/>
+        <path d="M17 6.5 L19.5 14.5 L27.5 17 L19.5 19.5 L17 27.5 L14.5 19.5 L6.5 17 L14.5 14.5 Z"
+              fill="#e3b34c" fill-opacity="0.85"/>
+      </svg>
+      <h1>Grand Line Navigator<small>ONE PIECE CARD GAME</small></h1>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" id="tab-drills" role="tab" aria-selected="true" data-view="drills-view">Drills</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="builder-view">Deck Builder</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="curve-view">Best Curve</button>
+    </nav>
+
+  </div>
+</header>
+
+
+<main>
+  <section class="view" id="builder-view" role="tabpanel" aria-label="Deck builder">
+    <div class="workspace">
+      <div class="library">
+        <div class="line"><h2>Card library</h2><span id="count" aria-live="polite">Loading...</span>
+          <select id="sort" aria-label="Sort cards"><option value="latest">Latest set</option><option value="name">Name A-Z</option><option value="cost">Lowest cost</option><option value="power">Highest power</option><option value="id">Card number</option></select>
+        </div>
+        <form id="filters">
+          <div class="line"><input type="search" id="query" aria-label="Search cards" placeholder="Search by name, card ID, type or effect...">
+            <button type="button" id="expand" aria-expanded="false">More filters</button><button type="reset">Clear</button></div>
+          <div class="line basic"><div id="colors" class="line"></div><select id="category" aria-label="Category"><option value="">All categories</option></select><select id="product" aria-label="Set"><option value="">All sets</option></select></div>
+          <div id="advanced" hidden>
+            <label>Rarity<select id="rarity"><option value="">Any</option></select></label>
+            <label>Attribute<select id="attribute"><option value="">Any</option></select></label>
+            <label>Block<select id="block"><option value="">Any</option></select></label>
+            <label>Cost<select id="cost"><option value="">Any</option></select></label>
+            <label>Power<select id="power"><option value="">Any</option></select></label>
+            <label>Counter<select id="counter"><option value="">Any</option></select></label>
+            <label><input type="checkbox" id="trigger"> Has trigger</label>
+            <label><input type="checkbox" id="match"> Leader colors</label>
+            <label><input type="checkbox" id="hide"> Hide leaders</label>
+          </div>
+        </form>
+        <div id="grid"></div><button id="more" hidden>Show more cards</button>
+      </div>
+      <aside id="deck"></aside>
+    </div>
+    <button id="jump">View deck</button>
+  </section>
+  <dialog id="preview"></dialog>
+  <section class="view" id="curve-view" role="tabpanel" aria-label="Deck best curve simulation">
+    <h2>Deck best curve simulation</h2>
+    <p>Card analysis against top meta decks</p>
+    <details id="curve-import">
+      <summary>Import deck · OPlay link or text</summary>
+      <textarea id="curve-text" aria-label="Deck list or OPlay link" placeholder="Paste an OPlay deck-builder link or one entry per line, e.g. 1xOP09-042"></textarea>
+      <button id="curve-load">Analyze deck</button>
+      <button id="curve-builder">Use my Deck Builder list</button>
+      <button id="curve-example">Load Buggy example</button>
+      <div role="alert" id="curve-error"></div>
+    </details>
+    <div class="curve-tools">
+      <div class="opponent-picker">
+        <span id="opponent-label">Opponent</span>
+        <button id="curve-vs" aria-labelledby="opponent-label curve-vs" aria-expanded="false" aria-controls="opponent-menu"></button>
+        <div id="opponent-menu" hidden>
+          <input id="opponent-search" type="search" placeholder="Search name, color or card ID" aria-label="Find a Leader">
+          <div id="opponent-options"></div>
+        </div>
+      </div>
+      <label>Turn order<select id="curve-seat"><option value="1">I go first</option><option value="2">I go second</option></select></label>
+
+    </div>
+    <div id="curve-summary">Loading ranked lists...</div>
+
+    <div id="curve-tabs">
+      <button data-panel="turns">Perfect curve</button>
+      <button data-panel="tech">Tech cards</button>
+
+      <button data-panel="meta">Matchups</button>
+    </div>
+    <div id="curve-panel"></div>
+    <p id="curve-source"></p>
+  </section>
+  <dialog id="paste"><h2>Import deck</h2><p>Enter one card per line. Import replaces this side's deck and seen counts.</p><textarea id="decktext" rows="10" maxlength="8000" placeholder="Leader: OP18-001&#10;4x OP18-002"></textarea><p id="issue"></p><div class="line"><button id="cancel">Cancel</button><button class="gold" id="import">Import</button></div></dialog>
+  <dialog id="trash-view"><div class="line"><h2 id="trash-title">Trash</h2><button class="btn btn-ghost" id="trash-close">Close</button></div><div id="trash-cards"></div></dialog>
+  <section class="view active" id="drills-view" role="tabpanel" aria-label="Drills">
+    <div class="drill-wrap">
+      <div class="line"><h2 id="drill-title">Daily five</h2><select id="mode" aria-label="Drill type" disabled><option value="daily">Daily five</option><optgroup label="Unlimited practice"><option value="mixed">Standard mix</option><option value="board">Board decisions</option><option value="lethal">Lethal odds</option><option value="odds">Card odds</option></optgroup></select></div>
+      <div class="drill-stats" id="drill-stats" aria-live="polite"></div>
+      <div id="daily-result" hidden></div>
+      <div class="drill-card">
+        <div id="mat" hidden aria-label="Match field"></div>
+        <div class="drill-prompt" id="drill-prompt">Loading cards...</div>
+        <div class="decisions">
+        <div class="drill-buckets" id="drill-buckets"></div>
+        <div class="drill-feedback" id="drill-feedback" hidden></div>
+        <div class="drill-actions">
+          <button class="btn btn-ghost" id="drill-prev" hidden>Previous</button>
+          <button class="btn btn-primary" id="drill-next" hidden>Next scenario</button>
+        </div>
+        <div id="sources"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Fan-made tool, not affiliated with or endorsed by Bandai Namco.
+  Card data and art from the <a href="https://en.onepiece-cardgame.com/cardlist/">official English card list</a>.
+</footer>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+
+const COLOR_MAP = {
+  Red: "var(--color-red)", Blue: "var(--color-blue)", Green: "var(--color-green)",
+  Purple: "var(--color-purple)", Black: "#8f9bb0", Yellow: "var(--color-yellow)",
+};
+
+/* ---------- tabs ---------- */
+
+for (const tab of document.querySelectorAll(".tab")) {
+  tab.addEventListener("click", () => activateTab(tab.dataset.view));
+}
+function activateTab(viewId) {
+  for (const tab of document.querySelectorAll(".tab")) {
+    const on = tab.dataset.view === viewId;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+  }
+  for (const view of document.querySelectorAll(".view")) {
+    view.classList.toggle("active", view.id === viewId);
+  }
+  const hash = viewId.replace("-view", "");
+  history.replaceState(null, "", `#${hash}`);
+  window.scrollTo(0,0);
+}
+
+const HASH_TO_VIEW = {
+  "#search": "builder-view", "#builder": "builder-view",
+  "#tracker": "builder-view", "#drills": "drills-view", "#curve": "curve-view",
+};
+const openTracker = location.hash === "#tracker";
+if (HASH_TO_VIEW[location.hash]) activateTab(HASH_TO_VIEW[location.hash]);
+
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+
+/* ---------- shared helpers ---------- */
+
+function pct1(v) { return (v * 100).toFixed(1) + "%"; }
+
+/* ---------- drills ---------- */
+const DRILL_KEY = "gln-drills-v1";
+
+function loadDrillStats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRILL_KEY));
+    if (saved && Number.isFinite(saved.answered)) return saved;
+  } catch { }
+  return { answered: 0, correct: 0, streak: 0, best: 0 };
+}
+
+let drillStats = loadDrillStats();
+let drill = null;
+let drillAnswered = false;
+
+function saveDrillStats() {
+  try { localStorage.setItem(DRILL_KEY, JSON.stringify(drillStats)); } catch {}
+}
+
+function renderDrillStats() {
+  const box = $("drill-stats");
+  const acc = drillStats.answered
+    ? Math.round((100 * drillStats.correct) / drillStats.answered) + "%" : "-";
+  box.innerHTML =
+    `<span>Answered <b>${drillStats.answered}</b></span>` +
+    `<span>Correct <b>${drillStats.correct}</b> (${acc})</span>` +
+    `<span>Streak <b>${drillStats.streak}</b></span>` +
+    `<span>Best <b>${drillStats.best}</b></span>`;
+}
+
+function renderDrillScenario() {
+  if (!regionalDecks) return;
+  const mode = $("mode").value;
+  $("daily-result").hidden = true;
+  $("drill-title").textContent = mode === "daily" ? "Daily five" : "Practice drills";
+  if (mode === "daily") return showDaily();
+  renderDrillStats();
+  matchScenario(mode);
+}
+
+</script>
+<script src="static/lethal.js?v=dfc5f0fb301e"></script>
+<script src="static/field.js?v=dfc5f0fb301e"></script>
+<script src="static/search-odds.js?v=dfc5f0fb301e"></script>
+<script src="static/matches.js?v=dfc5f0fb301e"></script>
+<script src="static/daily.js?v=dfc5f0fb301e"></script>
+<script src="static/curve.js?v=dfc5f0fb301e"></script>
+<script src="static/curve-page.js?v=dfc5f0fb301e"></script>
+<script src="static/builder.js?v=dfc5f0fb301e"></script>
+</body>
+</html>
