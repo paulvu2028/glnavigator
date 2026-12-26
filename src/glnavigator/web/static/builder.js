@@ -600,4 +600,5 @@ async function start() {
 start().catch((e) => {
   console.error(e);
   $("count").textContent = "Could not load catalog. Refresh to retry.";
+  $("drill-prompt").textContent = $("count").textContent;
 });

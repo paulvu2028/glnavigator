@@ -105,14 +105,18 @@ uv run pytest                                    # run tests
   life. For your opponent, include their hand. Odds show the chance of at least
   one copy in the indicated sample, without replacement. Unlisted cards assume
   four copies. Both sides and their notes persist in browser local storage.
-- **Drills**: Standard mix alternates between finding a winning attack sequence
-  and estimating lethal odds. The two fields mirror the [official playsheet](https://en.onepiece-cardgame.com/pdf/playsheet.pdf).
+- **Drills**: The home page opens on Daily five. Each local date has the same
+  five questions for every player. Progress and completion streaks stay in this
+  browser. Copy the result after question five or select an unlimited practice
+  mode. Opponent hands and Life stay face down. Tap either Trash pile to see
+  the public cards. The two fields mirror the [official playsheet](https://en.onepiece-cardgame.com/pdf/playsheet.pdf).
   Rested cards appear sideways. Click a card for its effects or a player link
-  for the source deck on Egman. Card odds alternates two search questions with
-  an opponent read. For searches, count unknown Life in the pool and exclude
+  for the source deck on Egman. Card odds mixes searches and opponent reads.
+  For searches, count unknown Life in the pool and exclude
   known bottom cards. The example reveal highlights cards meeting the question's
   target, which may be narrower than the search effect.
-- **Chat**: Streams answers with clickable citations. Run the snapshot ingest
+- **Chat**: Open the right panel from any tab and close it with Escape.
+  It streams answers with clickable citations. Run the snapshot ingest
   after the official refresh to update the optional semantic index.
 
 ### Drill sources and assumptions

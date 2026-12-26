@@ -955,6 +955,69 @@ main:has(#drills-view.active) {
   }
 }
 
+#chat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  border-radius: 24px;
+  padding: 8px 14px;
+}
+#chat-toggle[aria-expanded="true"] {
+  background: var(--accent-soft);
+}
+#chat-view:not([hidden]) {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  width: min(410px,100%);
+  padding: 18px;
+  background: #101b2b;
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 40px #0004;
+  overflow-wrap: anywhere;
+}
+#chat-view .line {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+#chat-view .suggestion {
+  white-space: normal;
+}
+#chat-log {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+#chat-view textarea {
+  min-width: 0;
+}
+@media (min-width: 1200px) {
+  body:has(#chat-view:not([hidden])) {
+    padding-right: min(30vw,410px);
+  }
+  #chat-view:not([hidden]) { width: min(30vw,410px); }
+  body:has(#chat-view:not([hidden])) .status { display: none; }
+  body:has(#chat-view:not([hidden])) .workspace { grid-template-columns: minmax(0,1fr) 325px; }
+  body:has(#chat-view:not([hidden])) .basic { flex-wrap: wrap; }
+}
+@media (max-width: 920px) {
+  header .header-inner {
+    justify-content: space-between;
+  }
+  .header-inner nav.tabs {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+  .header-inner .status {
+    display: none;
+  }
+  #chat-toggle {
+    padding: 6px 10px;
+  }
+}
 #drill-stats {
   justify-content: space-between;
   align-items: center;
@@ -1049,6 +1112,11 @@ main:has(#drills-view.active) {
 #trash-cards .mini { width: 100%; padding: 0; }
 #trash-cards img { display: block; width: 100%; }
 @media (max-width: 520px) {
+  header .header-inner { padding: 8px 10px; }
+  .brand { gap: 6px; }
+  .brand svg { width: 26px; height: 26px; }
+  .brand h1 { font-size: clamp(14px, 4.3vw, 18px); }
+  #chat-toggle { font-size: 13px; padding: 5px 9px; }
   #mat .zones button.trash { font-size: 2.5cqw; }
   #mode { max-width: 48%; }
   #drill-stats { font-size: 12px; }

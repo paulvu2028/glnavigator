@@ -108,7 +108,6 @@
   main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 24px 20px 40px; }
   .view { display: none; }
   .view.active { display: block; }
-  .view#chat-view.active { display: flex; flex-direction: column; height: calc(100vh - 140px); }
 
   /* Chat */
   #chat-log { flex: 1; overflow-y: auto; padding: 6px 2px 18px; scroll-behavior: smooth; }
@@ -290,20 +289,23 @@
       <h1>Grand Line Navigator<small>ONE PIECE CARD GAME</small></h1>
     </div>
     <nav class="tabs" role="tablist" aria-label="Views">
-      <button class="tab" role="tab" aria-selected="true" data-view="builder-view">Deck Builder</button>
+      <button class="tab" id="tab-drills" role="tab" aria-selected="true" data-view="drills-view">Drills</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="builder-view">Deck Builder</button>
       <button class="tab" role="tab" aria-selected="false" data-view="curve-view">Best Curve</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="chat-view">Chat</button>
-      <button class="tab" id="tab-drills" role="tab" aria-selected="false" data-view="drills-view">Drills</button>
     </nav>
     <div class="status" id="status" title="Service status">
       <span class="item" id="status-db" data-ok="loading"><span class="dot"></span>DB</span>
       <span class="item" id="status-llm" data-ok="loading"><span class="dot"></span>LLM</span>
     </div>
+    <button class="btn btn-ghost" id="chat-toggle" aria-expanded="false" aria-controls="chat-view">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h16v12H10l-6 5z" stroke-linejoin="round"/><path d="M8 8h8M8 12h5"/></svg>
+      Chat
+    </button>
   </div>
 </header>
 
-<main>
-  <section class="view" id="chat-view" role="tabpanel" aria-label="Chat">
+  <aside id="chat-view" aria-label="Chat" hidden>
+    <div class="line"><h2>Navigator chat</h2><button class="btn btn-ghost" id="chat-close" aria-label="Close chat">Close</button></div>
     <div id="chat-log" aria-live="polite">
       <div class="hero" id="hero">
         <h2>Set sail with a cited answer</h2>
@@ -314,14 +316,15 @@
     </div>
     <div class="composer">
       <textarea id="question" rows="1" maxlength="2000"
-                placeholder="Ask about cards, rules, interactions..." aria-label="Your question"></textarea>
+                placeholder="Ask about a card..." aria-label="Your question"></textarea>
       <button class="btn btn-primary" id="send">Ask</button>
       <button class="btn btn-ghost" id="stop" hidden>Stop</button>
     </div>
     <p class="hint">Runs fully local. Cited IDs like [OP01-077] are clickable.</p>
-  </section>
+  </aside>
 
-  <section class="view active" id="builder-view" role="tabpanel" aria-label="Deck builder">
+<main>
+  <section class="view" id="builder-view" role="tabpanel" aria-label="Deck builder">
     <div class="workspace">
       <div class="library">
         <div class="line"><h2>Card library</h2><span id="count" aria-live="polite">Loading...</span>
@@ -386,7 +389,7 @@
   </section>
   <dialog id="paste"><h2>Import deck</h2><p>Enter one card per line. Import replaces this side's deck and seen counts.</p><textarea id="decktext" rows="10" maxlength="8000" placeholder="Leader: OP18-001&#10;4x OP18-002"></textarea><p id="issue"></p><div class="line"><button id="cancel">Cancel</button><button class="gold" id="import">Import</button></div></dialog>
   <dialog id="trash-view"><div class="line"><h2 id="trash-title">Trash</h2><button class="btn btn-ghost" id="trash-close">Close</button></div><div id="trash-cards"></div></dialog>
-  <section class="view" id="drills-view" role="tabpanel" aria-label="Drills">
+  <section class="view active" id="drills-view" role="tabpanel" aria-label="Drills">
     <div class="drill-wrap">
       <div class="line"><h2 id="drill-title">Daily five</h2><select id="mode" aria-label="Drill type" disabled><option value="daily">Daily five</option><optgroup label="Unlimited practice"><option value="mixed">Standard mix</option><option value="board">Board decisions</option><option value="lethal">Lethal odds</option><option value="odds">Card odds</option></optgroup></select></div>
       <div class="drill-stats" id="drill-stats" aria-live="polite"></div>
@@ -451,10 +454,21 @@ function activateTab(viewId) {
   const hash = viewId.replace("-view", "");
   history.replaceState(null, "", `#${hash}`);
   window.scrollTo(0,0);
-  if (viewId === "chat-view") questionBox.focus();
 }
+function toggleChat(open) {
+  $("chat-view").hidden = !open;
+  $("chat-toggle").setAttribute("aria-expanded", String(open));
+  (open ? questionBox : $("chat-toggle")).focus({preventScroll:true});
+  if (location.hash === "#chat" && !open) history.replaceState(null, "", "#drills");
+}
+$("chat-toggle").onclick = () => toggleChat($("chat-view").hidden);
+$("chat-close").onclick = () => toggleChat(false);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("chat-view").hidden && !document.querySelector("dialog[open]")) toggleChat(false);
+});
+if (location.hash === "#chat") toggleChat(true);
 const HASH_TO_VIEW = {
-  "#chat": "chat-view", "#search": "builder-view", "#builder": "builder-view",
+  "#search": "builder-view", "#builder": "builder-view",
   "#tracker": "builder-view", "#drills": "drills-view", "#curve": "curve-view",
 };
 const openTracker = location.hash === "#tracker";
@@ -570,7 +584,10 @@ function renderSources(container, cards) {
       `<td class="src-name">${escapeHtml(c.name)}</td>` +
       `<td class="src-meta">${escapeHtml(c.card_type)}${c.color ? ", " + escapeHtml(c.color) : ""}` +
       `${c.cost != null ? ", cost " + c.cost : ""}</td>`;
-    row.querySelector(".src-id").addEventListener("click", () => lookupCard(c.id));
+    row.querySelector(".src-id").addEventListener("click", () => {
+      toggleChat(false);
+      lookupCard(c.id);
+    });
     table.appendChild(row);
   }
   box.appendChild(table);
@@ -682,7 +699,10 @@ for (const text of SUGGESTIONS) {
 /* card references and source ids jump to search */
 chatLog.addEventListener("click", (e) => {
   const ref = e.target.closest(".card-ref");
-  if (ref) lookupCard(ref.dataset.card);
+  if (ref) {
+    toggleChat(false);
+    lookupCard(ref.dataset.card);
+  }
 });
 
 /* ---------- shared helpers ---------- */
