@@ -378,17 +378,22 @@
     <p id="curve-source"></p>
   </section>
   <dialog id="paste"><h2>Import deck</h2><p>Enter one card per line. Import replaces this side's deck and seen counts.</p><textarea id="decktext" rows="10" maxlength="8000" placeholder="Leader: OP18-001&#10;4x OP18-002"></textarea><p id="issue"></p><div class="line"><button id="cancel">Cancel</button><button class="gold" id="import">Import</button></div></dialog>
-  <section class="view" id="drills-view" role="tabpanel" aria-label="Practice drills">
+  <dialog id="trash-view"><div class="line"><h2 id="trash-title">Trash</h2><button class="btn btn-ghost" id="trash-close">Close</button></div><div id="trash-cards"></div></dialog>
+  <section class="view" id="drills-view" role="tabpanel" aria-label="Drills">
     <div class="drill-wrap">
-      <div class="line"><h2>Practice drills</h2><select id="mode" aria-label="Drill type"><option value="mixed">Standard mix</option><option value="board">Find lethal</option><option value="lethal">Lethal odds</option><option value="odds">Card odds</option></select></div>
-      <div class="drill-stats" id="drill-stats"></div>
+      <div class="line"><h2 id="drill-title">Daily five</h2><select id="mode" aria-label="Drill type" disabled><option value="daily">Daily five</option><optgroup label="Unlimited practice"><option value="mixed">Standard mix</option><option value="board">Board decisions</option><option value="lethal">Lethal odds</option><option value="odds">Card odds</option></optgroup></select></div>
+      <div class="drill-stats" id="drill-stats" aria-live="polite"></div>
+      <div id="daily-result" hidden></div>
       <div class="drill-card">
         <div id="mat" hidden aria-label="Match field"></div>
-        <div class="drill-prompt" id="drill-prompt"></div>
+        <div class="drill-prompt" id="drill-prompt">Loading cards...</div>
         <div class="decisions">
         <div class="drill-buckets" id="drill-buckets"></div>
         <div class="drill-feedback" id="drill-feedback" hidden></div>
-        <div class="drill-actions"><button class="btn btn-primary" id="drill-next" hidden>Next scenario</button></div>
+        <div class="drill-actions">
+          <button class="btn btn-ghost" id="drill-prev" hidden>Previous</button>
+          <button class="btn btn-primary" id="drill-next" hidden>Next scenario</button>
+        </div>
         <div id="sources"></div></div>
       </div>
     </div>
@@ -680,14 +685,6 @@ function pct1(v) { return (v * 100).toFixed(1) + "%"; }
 /* ---------- drills ---------- */
 const DRILL_KEY = "gln-drills-v1";
 
-function randInt(lo, hi) {
-  return lo + Math.floor(Math.random() * (hi - lo + 1));
-}
-
-function pick(items) {
-  return items[Math.floor(Math.random() * items.length)];
-}
-
 function loadDrillStats() {
   try {
     const saved = JSON.parse(localStorage.getItem(DRILL_KEY));
@@ -701,7 +698,7 @@ let drill = null;
 let drillAnswered = false;
 
 function saveDrillStats() {
-  localStorage.setItem(DRILL_KEY, JSON.stringify(drillStats));
+  try { localStorage.setItem(DRILL_KEY, JSON.stringify(drillStats)); } catch {}
 }
 
 function renderDrillStats() {
@@ -716,19 +713,21 @@ function renderDrillStats() {
 }
 
 function renderDrillScenario() {
-  if (regionalDecks) matchScenario($("mode").value);
+  if (!regionalDecks) return;
+  const mode = $("mode").value;
+  $("daily-result").hidden = true;
+  $("drill-title").textContent = mode === "daily" ? "Daily five" : "Practice drills";
+  if (mode === "daily") return showDaily();
+  renderDrillStats();
+  matchScenario(mode);
 }
 
-$("drill-next").addEventListener("click", () => {
-  renderDrillScenario();
-  window.scrollTo(0,0);
-});
-renderDrillStats();
 </script>
 <script src="/static/lethal.js"></script>
 <script src="/static/field.js"></script>
 <script src="/static/search-odds.js"></script>
 <script src="/static/matches.js"></script>
+<script src="/static/daily.js"></script>
 <script src="/static/curve.js"></script>
 <script src="/static/curve-page.js"></script>
 <script src="/static/builder.js"></script>

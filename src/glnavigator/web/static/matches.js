@@ -1,20 +1,11 @@
 "use strict";
-function score(correct) {
-  drillStats.answered++;
-  if (correct) {
-    drillStats.correct++;
-    drillStats.streak++;
-    drillStats.best = Math.max(drillStats.best, drillStats.streak);
-  } else drillStats.streak = 0;
-  saveDrillStats();
-  renderDrillStats();
-}
 let regionalDecks;
 async function initMatches() {
   try {
     const lists = await (await fetch("/static/regionals.json")).json();
     for (const deck of Object.values(lists)) validateList(deck, catalog);
     regionalDecks = lists;
+    $("mode").disabled = false;
     renderDrillScenario();
   } catch (e) {
     $("drill-prompt").textContent =
@@ -22,6 +13,7 @@ async function initMatches() {
     $("mode").disabled = true;
   }
 }
+
 function sourceLinks(...keys) {
   const box = $("sources");
   box.replaceChildren(el("small", "", "OP18 · Dec 2026 · Egman lists"));
@@ -41,12 +33,232 @@ function sourceLinks(...keys) {
     box.append(a);
   }
 }
-const attacks = ["OP09-042", "OP16-056", "OP09-048", "ST25-003"];
-function percentageChoices(p) {
+
+// Deal from actual lists. The opponent's hand, Life and deck stay one
+// undifferentiated pool. Only the field and trash remove specific copies.
+function remainingCards(key, exposed) {
+  const counts = { ...regionalDecks[key].cards };
+  for (const id of exposed) {
+    if (!(counts[id] > 0)) throw Error(`Missing ${id} in ${key}`);
+    counts[id]--;
+  }
+  return Object.entries(counts).flatMap(([id, n]) => Array(n).fill(id));
+}
+
+function take(pool, n, random) {
+  const cards = [];
+  while (cards.length < n) {
+    if (!pool.length) throw Error("Empty card pool");
+    cards.push(...pool.splice(Math.floor(random() * pool.length), 1));
+  }
+  return cards;
+}
+const ids = (field) => field.map(([id]) => id);
+const donLimit = (key) => (key === "enel" ? 6 : 10);
+const rested = (...cards) => cards.map((id) => [id, "Rested"]);
+const rocksBoard = [
+  ["OP17-046", "Active blocker"],
+  ["OP17-042", "Active blocker"],
+  ...rested("OP17-045", "OP17-052"),
+];
+const enelBoard = [
+  ["ST10-010", "Active blocker"],
+  ["OP09-072", "Active blocker"],
+  ...rested("OP15-118", "OP15-067"),
+];
+const buggyBoard = [
+  ["ST25-002", "Active blocker"],
+  ["ST25-005", "Active blocker"],
+  ...rested("OP09-048", "ST25-003"),
+];
+
+function deal(s, random) {
+  const int = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
+  s.hidden ??= int(3, 6);
+  s.life ??= int(1, 3);
+  s.enemyDon ??= 0;
+  s.enemyRested ??= donLimit(s.defender) - s.enemyDon;
+  s.enemyTrash = [...(s.enemyTrash || [])];
+  const pool = remainingCards(s.defender, [...ids(s.enemy), ...s.enemyTrash]);
+  s.enemyTrash.push(...take(pool, int(6, 10), random));
+  s.enemyDeck = pool.length - s.hidden - s.life;
+  s.hand = [...(s.hand || [])];
+  s.ownLife ??= int(1, 3);
+  s.rested ??= donLimit(s.attacker) - s.don;
+  const own = remainingCards(s.attacker, [...ids(s.field), ...s.hand]);
+  s.hand.push(...take(own, 4 - s.hand.length, random));
+  s.ownTrash = take(own, int(6, 10), random);
+  s.ownDeck = own.length - s.ownLife;
+  return { own, pool };
+}
+
+// Ask about the cost of defending or a legal play, never the actual contents
+// of a hidden zone. Additional rested units have already acted this turn.
+const tactics = [
+  {
+    attacker: "buggy",
+    defender: "rocks",
+    enemy: rocksBoard,
+    life: 0,
+    field: [
+      ["OP09-048", "7K · active"],
+      ...rested("OP16-056", "ST25-003", "OP09-056"),
+    ],
+    hand: ["OP18-047", "OP18-051", "OP09-056"],
+    don: 4,
+    q: "At zero Life, which line makes Rocks spend Counter or lose, even with both blockers ready?",
+    choices: [
+      "Play Mr.1, attach 2 DON!! to Buggy and attack for 7K",
+      "Attach all 4 to Mihawk and swing with both attackers",
+      "Play Mr.4 & Miss.MerryChristmas, then attack twice",
+    ],
+    why: "Mr.1 gives Buggy Unblockable. A 7K attack needs at least +3K to defend a 5K Leader. Two ordinary attacks can both be blocked. You can’t know whether they can pay the Counter.",
+  },
+  {
+    attacker: "buggy",
+    defender: "franky",
+    life: 1,
+    enemy: [
+      ["OP18-072", "Active blocker"],
+      ...rested("OP18-027", "OP18-034", "EB02-017"),
+      ["OP18-075", "Rested Stage"],
+    ],
+    field: [
+      ["OP16-056", "5K · active"],
+      ["OP09-048", "7K · active"],
+      ...rested("ST25-003", "OP09-056"),
+    ],
+    don: 9,
+    q: "Which attack order makes every swing after the first Life hit cost at least +5K to counter?",
+    setup:
+      "All three swings target Franky. Consider each battle separately, before any Trigger effects.",
+    choices: ["8K → 9K → 9K", "9K → 8K → 9K", "9K → 9K → 8K"],
+    why: "If Franky takes the opener, the Life card can help defend the next attack. Put the 8K first so both later attacks need +5K. Saving the blocker for one still leaves another 9K.",
+  },
+  {
+    attacker: "enel",
+    defender: "rocks",
+    enemy: [rocksBoard[0], rocksBoard[1], ...rested("OP17-052", "OP17-048")],
+    field: [
+      ["OP15-118", "10K · active"],
+      ["ST10-010", "5K · active"],
+      ...rested("OP15-061", "OP15-067"),
+    ],
+    hand: ["OP15-075", "OP15-077", "OP15-074"],
+    don: 1,
+    q: "How can you remove Gloriosa and still swing for at least 6K with all three ready attackers?",
+    setup:
+      "Enel’s Leader ability is spent. Use El Thor and your remaining DON!! only.",
+    choices: [
+      "Return a rested DON!! for El Thor, boost Law, attach 1 to Leader",
+      "Boost Law with El Thor and attach 1 to the Enel Character",
+      "Boost the Enel Character with El Thor and attach 1 to Leader",
+    ],
+    why: "El Thor can K.O. the 1K Gloriosa. Law and your Leader each need +1K, while the 10K Enel already clears the threshold. Returning rested DON!! keeps the last active one available.",
+  },
+  {
+    attacker: "franky",
+    defender: "rocks",
+    enemy: rocksBoard,
+    life: 1,
+    field: [
+      ...rested("OP18-034", "EB02-017", "OP18-027"),
+      ["OP18-075", "Active Stage"],
+    ],
+    hand: ["OP18-029", "OP18-072", "OP18-031"],
+    don: 9,
+    q: "After you play Chopper, when should you use Thousand Sunny so Chopper can attack the opposing Leader three times?",
+    setup:
+      "Chopper stays in play. Keep it at 6K and target the opposing Leader.",
+    choices: [
+      "After Chopper rests on its second attack",
+      "Immediately after Chopper’s first re-stand",
+      "Before Chopper’s first attack",
+    ],
+    why: "Rush lets Chopper attack now. Its first attack readies it once. Sunny only adds an attack if you wait until Chopper rests again. Pay DON!! −2 and rest Sunny for the third swing.",
+  },
+  {
+    attacker: "buggy",
+    defender: "enel",
+    enemy: enelBoard,
+    life: 1,
+    field: [
+      ["EB05-021", "7K · active"],
+      ["OP09-048", "7K · active"],
+      ...rested("OP09-056", "OP16-056"),
+    ],
+    don: 2,
+    q: "How do you deny Law the first block and present three 7K attacks?",
+    setup: "Use only your ready attackers and the last two DON!!.",
+    choices: [
+      "Give both to Buggy. Attack with Alvida first and negate Law",
+      "Give both to Alvida. Attack with her first and negate Law",
+      "Give both to Buggy. Lead with Mihawk, then negate Law with Alvida",
+    ],
+    why: "Alvida negates a Character before the Blocker step. Both Characters are already 7K, so the two DON!! bring Buggy up to 7K too. Franky can still block once.",
+  },
+  {
+    attacker: "franky",
+    defender: "enel",
+    enemy: enelBoard,
+    field: [
+      ["OP18-034", "7K · active"],
+      ["EB02-035", "7K · active"],
+      ...rested("EB02-017"),
+      ["OP18-077", "Rested Stage"],
+    ],
+    hand: ["OP18-034", "OP18-061"],
+    don: 8,
+    q: "Which line leaves one active blocker and three attacks of 7K or more into Enel?",
+    setup: "Keep your Stage. Skip Franky’s optional extra play.",
+    choices: [
+      "Play Franky, rest Law, attach 2 to Leader",
+      "Play Franky, rest Law, attach 2 to the new Franky",
+      "Attach 2 to Leader, leave 6 DON!! active and attack",
+    ],
+    why: "Your 5-cost Stage enables Franky’s On Play effect to rest Law. The new Franky cannot attack the Leader this turn. Boost your 5K Leader so all three ready attackers reach 7K.",
+  },
+  {
+    attacker: "rocks",
+    defender: "buggy",
+    enemy: buggyBoard,
+    life: 0,
+    field: [
+      ["OP17-118", "12K · active"],
+      ...rested("OP17-052", "OP17-042", "OP17-045"),
+    ],
+    hand: ["OP17-055", "OP17-056"],
+    don: 1,
+    q: "Which attack forces Buggy to find +8K Counter without using either blocker?",
+    setup: "Cabaji and Mohji both have Blocker. You have one active DON!!.",
+    choices: [
+      "Play “There's No Authority in the World That Lasts Forever!!!” on the 12K Xebec Character and attack Leader",
+      "Give the Xebec Leader Unblockable and swing for 5K",
+      "Attach the last DON!! to the 12K Character and attack",
+    ],
+    why: "The two rested high-cost Characters enable both blockers. “There's No Authority in the World That Lasts Forever!!!” makes the 12K Xebec unblockable. A 5K Leader needs +8K to beat 12K. A 13K attack without that effect can be blocked.",
+  },
+];
+
+function boardPuzzle(index, random) {
+  const s = {
+    title: "Board decision",
+    leader: "5K · active",
+    ...tactics[index],
+  };
+  deal(s, random);
+  s.setup ??=
+    "Use the visible board. The opponent’s hand and Life are unknown.";
+  s.choices = take([...s.choices], s.choices.length, random);
+  s.answer = s.choices.indexOf(tactics[index].choices[0]);
+  return s;
+}
+
+function percentageChoices(p, random) {
   const value = Number((p * 100).toFixed(1));
   const options = new Set([value]);
   while (options.size < 4) {
-    const n = randInt(0, 1000) / 10;
+    const n = Math.floor(random() * 1001) / 10;
     if ([...options].every((other) => Math.abs(other - n) >= 5)) options.add(n);
   }
   const choices = [...options]
@@ -55,471 +267,185 @@ function percentageChoices(p) {
   return { choices, answer: choices.indexOf(value.toFixed(1) + "%") };
 }
 
-function triggerPuzzle() {
-  const cards = regionalDecks.buggy.cards;
-  const total = Object.entries(cards).reduce((n, [id, count]) => {
+function oddsPuzzle(random) {
+  const franky = random() < 0.5;
+  const [life, blockers] = take(
+    [
+      [1, 1],
+      [1, 2],
+      [2, 1],
+      [0, 2],
+    ],
+    1,
+    random,
+  )[0];
+  const powers = take(
+    [
+      [7, 8, 9, 9],
+      [8, 8, 8, 8],
+      [9, 8, 7, 9],
+      [7, 9, 8, 8],
+      [8, 9, 9, 8],
+    ],
+    1,
+    random,
+  )[0].slice(0, life + blockers + 1);
+  const labels = powers.map((power, i) => `#${i + 1} · ${power}K`);
+  const attachments = powers.map((power, i) => power - (i < 2 ? 5 : 7));
+  const field = labels
+    .slice(1)
+    .map((note, i) => [["OP16-056", "OP09-048", "ST25-003"][i], note, attachments[i + 1]]);
+  const s = {
+    title: "Lethal odds · Open deck list",
+    attacker: "buggy",
+    defender: franky ? "franky" : "rocks",
+    life,
+    hidden: 2 + Math.floor(random() * 3),
+    enemyRested: 8,
+    enemy: franky
+      ? [
+          ...Array(blockers).fill(["OP18-072", "Active blocker"]),
+          ...rested("OP18-034", "OP18-027"),
+        ]
+      : [...rocksBoard.slice(0, blockers), ...rested("OP17-045", "OP17-052")],
+    enemyTrash: franky ? ["OP18-038", "OP18-038"] : [],
+    field: [...field, ...rested("OP09-056")],
+    leader: labels[0],
+    leaderDon: attachments[0],
+    don: 0,
+    rested: 10 - attachments.reduce((sum, n) => sum + n, 0),
+    q: `What are the odds of lethal with ${powers.map((n) => n + "K").join(" → ")} into Leader?`,
+  };
+  const { pool } = deal(s, random);
+  const mix = [0, 0, 0, 0];
+  for (const id of pool) {
     const c = catalog.get(id);
-    return (
-      n +
-      (c.counter === 2000 && c.sub_types.includes("Cross Guild") ? count : 0)
-    );
-  }, 0);
-  const size = randInt(19, 32),
-    counters = randInt(3, total - 2),
-    triggers = randInt(1, cards["OP09-057"]);
-  const p = crossGuildLethal(size, counters, triggers);
-  return {
+    if (c.trigger) throw Error("Unexpected trigger in lethal pool");
+    mix[defenseValue(s.defender, c)]++;
+  }
+  const p = lethalChance(mix, s.hidden, life, blockers, powers);
+  s.setup = `Powers include DON!!. ${franky ? "Both Flag triggers are in trash. Stages give 3K." : "All their Characters lack printed Counter. Xebec and both free events give 2K."} Assume random hand and Life from ${pool.length} unseen cards: ${mix.map((n, i) => `${n} × ${i}K`).join(" · ")}.`;
+  s.why = `After ${blockers} block(s) and ${life} Life they need to counter one attack. Taking Life first gives the most options. Counter needed in order: ${powers.map((n) => `+${n - 4}K`).join(", ")}. Drawing without replacement gives ${pct1(1 - p)} survival and ${pct1(p)} lethal.`;
+  return Object.assign(s, percentageChoices(p, random));
+}
+
+// A depleted hand is public information. Derive all remaining outs from the
+// list after removing the actual cards in play and in the inspected trash.
+function triggerPuzzle(random) {
+  const s = {
     title: "Lethal odds · Last Life trigger",
     attacker: "franky",
     defender: "buggy",
+    hidden: 0,
     life: 1,
-    enemyHand: [],
-    enemyDeck: size - 1,
-    enemy: [["OP09-048", "Active blocker"]],
-    leader: "6K · +1 DON!!",
+    enemy: [
+      ["OP09-048", "Active blocker"],
+      ...rested("ST25-003", "OP09-056", "OP16-056"),
+    ],
+    leader: "6K",
+    leaderDon: 1,
     field: [
       ["OP18-027", "6K · active"],
       ["OP18-072", "6K · active"],
+      ...rested("EB02-017"),
     ],
-    hand: [],
     don: 0,
+    rested: 9,
     q: "What is the chance three 6K swings finish Buggy through Mihawk and the last Life?",
-    setup: `Empty hand. ${size} unknown cards including Life: ${counters} Cross Guild 2Ks, ${triggers} Cross Guild search events, no other outs. The Trigger can search the top four for a 2K. Assume random order.`,
-    ...percentageChoices(p),
-    why: `One block and one Life leave one attack to counter. A direct 2K saves them (${counters}/${size}). A search trigger (${triggers}/${size}) also saves them if the next four contain a 2K from the remaining ${size - 1} cards. A 1K only ties, and the 3K event needs a second card to trash. Combined survival: ${pct1(1 - p)}.`,
   };
+  const { pool } = deal(s, random);
+  const counters = pool.filter((id) => catalog.get(id).counter === 2000).length;
+  const triggers = pool.filter((id) => id === "OP09-057").length;
+  const p = crossGuildLethal(pool.length, counters, triggers);
+  s.setup = `Empty hand. ${pool.length} unseen cards including Life: ${counters} Cross Guild 2Ks and ${triggers} Cross Guild search events. A Trigger can search the top four for a 2K. Assume random order.`;
+  s.why = `One block and one Life leave one attack to counter. A 2K in Life saves them directly. A Cross Guild Trigger also saves them if the next four contain a 2K. A 1K only ties, and the 3K event requires another card to trash. Survival: ${pct1(1 - p)}.`;
+  return Object.assign(s, percentageChoices(p, random));
 }
-function oddsPuzzle() {
-  const defender = pick(["franky", "rocks"]),
-    franky = defender === "franky";
-  const [life, blockers] = pick([
-    [1, 1],
-    [1, 2],
-    [2, 1],
-    [0, 2],
-  ]);
-  const enemy = (franky ? ["OP18-072", "OP18-072"] : ["OP17-042", "OP17-046"])
-    .slice(0, blockers)
-    .map((id) => [id, "Active blocker"]);
-  if (!franky) enemy.push(["OP17-045", "Rested"]);
-  // Account for every exposed card. Both Flag triggers are known to be out.
-  const remaining = { ...regionalDecks[defender].cards };
-  for (const [id] of enemy) remaining[id]--;
-  if (franky) remaining["OP18-038"] = 0;
-  const unseen = Object.entries(remaining).flatMap(([id, n]) =>
-    Array(n).fill(id),
-  );
-  const pool = [0, 0, 0, 0],
-    size = randInt(23, 33);
-  for (let i = 0; i < size; i++) {
-    const [id] = unseen.splice(randInt(0, unseen.length - 1), 1);
-    const c = catalog.get(id);
-    if (c.trigger) throw Error("Unexpected trigger in lethal pool");
-    pool[defenseValue(defender, c)]++;
-  }
-  const powers = pick([
-    [7, 8, 9, 9],
-    [8, 8, 8, 8],
-    [9, 8, 7, 9],
-    [7, 9, 8, 8],
-    [8, 9, 9, 8],
-  ]).slice(0, life + blockers + 1);
-  const hand = randInt(1, franky ? 3 : 4);
-  const p = lethalChance(pool, hand, life, blockers, powers);
-  const labels = powers.map((power, i) => `#${i + 1} · ${power}K`);
-  const mix = pool.map((n, i) => `${n} × ${i}K`).join(" · ");
-  const rules = franky
-    ? "Stages count as 3K. Both Flag triggers are gone. Mamaragan gives 1K without a draw."
-    : "Only non-Counter Characters are in play. Xebec and both free Counter events give 2K each.";
-  const checks = powers
-    .map(
-      (power, i) =>
-        `${power - 4}K against swing ${i + 1} after ${Math.min(i, life)} Life`,
-    )
-    .join("; ");
-  return {
-    title: "Lethal odds · Open deck list",
-    attacker: "buggy",
-    defender,
-    life,
-    hidden: hand,
-    enemyDeck: size - hand - life,
-    enemyDon: 0,
-    enemyRested: 8,
-    enemy,
-    leader: labels[0],
-    field: labels.slice(1).map((note, i) => [attacks[i + 1], note]),
-    don: 0,
-    hand: [],
-    q: `What is your chance of lethal with ${powers.map((n) => n + "K").join(" → ")} into Leader?`,
-    setup: `Powers include attached DON!!. They have 8 rested DON!! and no active DON!!. ${rules} Random hand and Life from ${size} unseen cards, no triggers. Counter totals per card: ${mix}.`,
-    ...percentageChoices(p),
-    why: `${blockers} block(s) and ${life} Life leave exactly one hit to stop. Taking Life first gives the most Counter options. They survive if they reach any threshold: ${checks}. Sampling without replacement, ${pct1(1 - p)} survive and ${pct1(p)} lose. A tie hits.`,
+
+function searchPuzzle(rule, random) {
+  const searcher = catalog.get(rule.id);
+  const boards = {
+    buggy: [["OP09-048", "Active blocker"], ...rested("OP16-056", "OP09-056")],
+    enel: [["ST10-010", "Active blocker"], ...rested("OP15-061", "OP15-067")],
+    franky: [
+      ["OP18-072", "Active blocker"],
+      ...rested("OP18-027", "EB02-017"),
+      ["OP18-075", "Active Stage"],
+    ],
   };
-}
-const tactics = [
-  () => ({
-    title: "Find lethal · Bypass both blockers",
-    attacker: "buggy",
-    defender: "rocks",
-    life: 0,
-    enemyDon: 0,
-    enemyHand: ["OP17-056", "OP17-052"],
-    enemy: [
-      ["OP17-046", "Active blocker"],
-      ["OP17-042", "Active blocker"],
-    ],
-    leader: "5K · active",
-    field: [["OP09-048", "7K · active"]],
-    don: 4,
-    hand: ["OP18-047", "OP18-051", "OP09-056"],
-    q: "Which line forces lethal through two blockers and a free Counter?",
-    setup:
-      "No active DON!! across the table. Assume searches miss. You can only use the cards shown.",
-    choices: [
-      "Play Mr.1, attach 2 to Buggy, swing 7K",
-      "Play Mr.4 & Miss.MerryChristmas, attack twice",
-      "Attach 4 to Mihawk, attack with both",
-    ],
-    answer: 0,
-    why: "Mr.1 costs 2 and makes the Leader unblockable. The free Rocks Pirates event raises 5K to 7K, which still takes the hit. Two ordinary swings can both be blocked. Mr.4 needs five additional active DON!! for removal.",
-  }),
-  () => ({
-    title: "Find lethal · Attack order",
-    attacker: "buggy",
-    defender: "franky",
-    life: 1,
-    enemyDon: 0,
-    enemyHand: ["OP18-075"],
-    enemy: [["OP18-072", "Active blocker"]],
-    leader: "5K · active",
-    field: [
-      ["OP16-056", "5K · active"],
-      ["OP09-048", "7K · active"],
-    ],
-    hand: [],
-    don: 9,
-    q: "Which attack order guarantees lethal if their last Life is a 1K Counter?",
-    setup:
-      "All attacks target Franky. The Stage in hand gives 3K. No active DON!! or triggers. The three attackers shown are ready.",
-    choices: ["9K → 9K → 8K", "8K → 9K → 9K", "9K → 8K → 9K"],
-    answer: 1,
-    why: "Lead with 8K. A Stage only ties it. If they take Life they reach 4K Counter, still short against 9K. If they block first they still face two 9K attacks. Leading 9K lets them take Life, counter the 8K and block the other 9K.",
-  }),
-  () => ({
-    title: "Find lethal · Break the board",
-    attacker: "enel",
-    defender: "rocks",
-    life: 1,
-    enemyHand: ["OP17-052"],
-    enemy: [
-      ["OP17-046", "1K · blocker"],
-      ["OP17-042", "6K · blocker"],
-    ],
-    leader: "5K · active",
-    field: [
-      ["OP15-118", "10K · active"],
-      ["ST10-010", "5K · active"],
-    ],
-    hand: ["OP15-075", "OP15-077", "OP15-074"],
-    don: 1,
-    rested: 5,
-    q: "What forces lethal through Kaido, Gloriosa and a last Life worth 1K?",
-    setup:
-      "Enel’s Leader ability is spent. Five other DON!! are rested. Their only hand card has no Counter. No triggers or further draws.",
-    choices: [
-      "El Thor on Gloriosa, boost Law, attach 1 to Enel Character, swing 11K → 6K → 5K",
-      "El Thor on Gloriosa, boost Law, attach 1 to Leader, swing 6K → 6K → 10K",
-      "Lightning Dragon on Kaido, swing three times",
-    ],
-    answer: 1,
-    why: "El Thor removes Gloriosa. Return a rested DON!! and use the active one on Leader. The last Life is Buckin. Even after taking it, their +1K only ties 6K. Leaving your Leader at 5K lets them take the big hit, block Law and counter Leader. Lightning Dragon does not remove an active blocker.",
-  }),
-  () => ({
-    title: "Find lethal · Re-stand window",
-    attacker: "franky",
-    defender: "rocks",
-    life: 1,
-    enemyHand: [],
-    enemy: [
-      ["OP17-046", "Active blocker"],
-      ["OP17-042", "Active blocker"],
-    ],
-    leader: "5K · active",
-    field: [["OP18-075", "Active Stage"]],
-    hand: ["OP18-029", "OP18-072", "OP18-031"],
-    don: 9,
-    q: "Which sequence produces the four attacks needed to win?",
-    setup:
-      "Their final Life is a blank Kyo. Use only the shown hand. Your Stage is already on the field.",
-    choices: [
-      "Play Chopper, attack twice with it, use Sunny, attack again, then Leader",
-      "Play Chopper, attack once, use Sunny immediately after the re-stand, attack again, then Leader",
-      "Play Robin and The Franky Family, then activate Sunny",
-    ],
-    answer: 0,
-    why: "Chopper has Rush and re-stands on its first attack. Wait until it rests on attack two before using Sunny to ready the 6K Straw Hat again. Three Chopper swings and Leader beat two blocks plus one Life. Activating Sunny on an already active card wastes the extra attack.",
-  }),
-  () => ({
-    title: "Find lethal · Negate before blocking",
-    attacker: "buggy",
-    defender: "enel",
-    life: 1,
-    enemyDon: 0,
-    enemyHand: ["OP15-075"],
-    enemy: [
-      ["ST10-010", "Active blocker"],
-      ["OP09-072", "Active blocker"],
-    ],
-    leader: "5K · active",
-    field: [
-      ["EB05-021", "7K · active"],
-      ["OP09-048", "7K · active"],
-    ],
-    hand: [],
-    don: 2,
-    q: "Which line forces lethal through two blockers and El Thor?",
-    setup:
-      "Their last Life is Lightning Dragon, with no Counter. They have no active DON!!. All attacks go at Enel.",
-    choices: [
-      "Attach both to Alvida, lead with her, negate Law",
-      "Attach both to Buggy, lead with Alvida, negate Law",
-      "Split DON!! between Mihawk and Buggy, lead with Mihawk",
-    ],
-    answer: 1,
-    why: "Alvida shuts off Law before the Blocker step. All three attacks are 7K. El Thor only ties 7K, so one block leaves two hits. Any attack at 6K or less can be stopped with El Thor.",
-  }),
-  () => ({
-    title: "Find lethal · Stage timing",
-    attacker: "franky",
-    defender: "enel",
-    life: 1,
-    enemyHand: ["OP15-074"],
-    enemy: [
-      ["OP09-072", "Active blocker"],
-      ["ST10-010", "Active blocker"],
-    ],
-    leader: "5K · active",
-    field: [
-      ["OP18-034", "7K · active"],
-      ["EB02-035", "7K · active"],
-      ["OP18-077", "5-cost Stage · rested"],
-    ],
-    hand: ["OP18-034", "OP18-061"],
-    don: 8,
-    q: "How do you force lethal without giving the defender a cheap Counter window?",
-    setup:
-      "Their last Life is a blank Lightning Dragon. They have no other defense. No other draws or attacks.",
-    choices: [
-      "Attach 2 to Leader and attack with all three, keeping 6 DON!!",
-      "Play Franky to rest Law, attach 2 to the new Franky",
-      "Play Franky to rest Law, attach 2 to Leader, attack for 7K three times",
-    ],
-    answer: 2,
-    why: "With a 5-cost Stage, the 6-cost Franky can rest Law. Give the remaining DON!! to Leader. Three 7Ks beat one block, one Life and Varie’s +2K. The new Franky cannot attack this turn.",
-  }),
-  () => ({
-    title: "Find lethal · Conditional blockers",
-    attacker: "rocks",
-    defender: "buggy",
-    life: 0,
-    enemyHand: ["OP18-059", "OP09-057"],
-    enemy: [
-      ["ST25-002", "Cabaji · active"],
-      ["ST25-005", "Mohji · active"],
-      ["OP09-048", "6-cost · rested"],
-      ["ST25-003", "8-cost · rested"],
-    ],
-    leader: "5K · active",
-    field: [["OP17-118", "12K · active"]],
-    hand: ["OP17-055", "OP17-056"],
-    don: 1,
-    q: "Which play forces lethal despite two conditional blockers and a 3K Counter?",
-    setup:
-      "Both large Characters are already rested. You have no further draws and cannot pay five DON!! to bounce a Character.",
-    choices: [
-      "Give Leader Unblockable and attack for 5K",
-      "Give 12K Rocks.D.Xebec Unblockable and attack Leader",
-      "Attach 1 to Leader and send both attacks",
-    ],
-    answer: 1,
-    why: "Cabaji and Mohji both have Blocker because two large Characters are present. OP17-055 can target either Xebec. The 12K Character beats 5K plus the 3K event, while an unblockable 5K would be countered.",
-  }),
-];
-let searchIndex = 0,
-  cardRound = 0;
-function searchPuzzle() {
-  const rule = searches[searchIndex++ % searches.length];
-  const list = regionalDecks[rule.key],
-    searcher = catalog.get(rule.id);
-  const cards = Object.entries(list.cards).flatMap(([id, n]) =>
-    Array(n).fill(id),
-  );
-  const total = cards.filter((id) => rule.hit(catalog.get(id))).length;
-  cards.splice(cards.indexOf(rule.id), 1);
-  const hand = [rule.id];
-  for (let i = 0; i < 3; i++)
-    hand.push(...cards.splice(randInt(0, cards.length - 1), 1));
-  const life = randInt(1, 3),
-    deck = randInt(23, 33),
-    bottom = pick([0, 0, 3, 4]);
-  // Deal known zones first. Face-down Life remains exchangeable with the random
-  // part of the deck. Cards previously placed on the bottom cannot be searched.
-  const pool = deck + life - bottom;
-  const draw = (n) =>
-    Array.from(
-      { length: n },
-      () => cards.splice(randInt(0, cards.length - 1), 1)[0],
-    );
-  const count = (ids) => ids.filter((id) => rule.hit(catalog.get(id))).length;
-  const exposed = draw(cards.length - deck - life);
-  const out = count([...hand, ...exposed]),
-    buried = count(draw(bottom));
-  const field = exposed
-    .filter((id) => catalog.get(id).card_type === "Character")
-    .slice(0, 2)
-    .map((id, i) => [id, i ? "Rested" : "Active"]);
-  const stage = exposed.find((id) => catalog.get(id).card_type === "Stage");
-  if (stage) field.push([stage, "Stage"]);
-  const reveal = draw(rule.look).map((id) => [id, rule.hit(catalog.get(id))]);
-  const hits = total - out - buried;
-  const p = searchChance(pool, hits, rule.look, rule.minimum);
-  const bottomNote = bottom
-    ? ` The bottom ${bottom} cards include ${buried} ${buried === 1 ? "hit" : "hits"}.`
-    : "";
-  const formula =
-    rule.minimum === 2
-      ? "Subtract the chances of zero hits and exactly one hit from 100%."
-      : "Subtract the chance of missing every card from 100%.";
-  const attacker = rule.key,
-    defender = "rocks";
-  return {
+  const s = {
     title: `Card odds · Top ${rule.look} search`,
-    attacker,
-    defender,
-    field,
-    enemy: [
-      ["OP17-046", "Active blocker"],
-      ["OP17-045", "Rested"],
-    ],
-    hand,
-    ownTrash: exposed.length - field.length,
-    reveal,
+    attacker: rule.key,
+    defender: "rocks",
+    field: boards[rule.key],
+    enemy: rocksBoard,
+    hand: [rule.id],
     searcher: rule.id,
-    ownDeck: deck,
-    ownLife: life,
     don: searcher.cost,
     focus: rule.id,
     q: `Play ${searcher.name.replace(/\.$/, "")}. What are the odds the top ${rule.look} contain ${rule.target}?`,
-    setup: `${total} hits in the list. ${out} already accounted for outside deck and Life, including your hand.${bottomNote} Life is unknown. Assume the rest is random.`,
-    ...percentageChoices(p),
-    why: `${hits} live ${hits === 1 ? "hit" : "hits"} (${total} − ${out} − ${buried}) among ${pool} unknowns: ${deck} in deck + ${life} Life − ${bottom} known bottom cards. ${formula} Sampling ${rule.look} without replacement gives ${pct1(p)}.`,
   };
-}
-function cardOdds() {
-  if (cardRound++ % 3 !== 2) return searchPuzzle();
-  const defender = pick(Object.keys(regionalDecks)),
-    d = regionalDecks[defender];
-  const id = pick(Object.keys(d.cards).filter((id) => d.cards[id] >= 2));
-  const c = catalog.get(id),
-    total = d.cards[id],
-    seen = randInt(1, total - 1),
-    remaining = total - seen;
-  const hand = randInt(2, 6),
-    life = randInt(1, 3),
-    deck = randInt(16, 32),
-    pool = deck + hand + life;
-  const [zone, sample] = pick([
-    ["in their hand", hand],
-    ["in Life", life],
-    ["in the next two draws", 2],
+  const { own } = deal(s, random);
+  const count = (cards) =>
+    cards.filter((id) => rule.hit(catalog.get(id))).length;
+  const total = count(remainingCards(rule.key, [])),
+    out = total - count(own);
+  const bottom = take([0, 0, 3, 4], 1, random)[0],
+    buried = count(take(own, bottom, random));
+  const hits = count(own),
+    pool = own.length;
+  const p = searchChance(pool, hits, rule.look, rule.minimum);
+  s.reveal = take(own, rule.look, random).map((id) => [
+    id,
+    rule.hit(catalog.get(id)),
   ]);
-  const p = searchChance(pool, remaining, sample);
-  return {
+  s.setup = `${total} hits in your list. ${out} visible in hand, on board or in trash.${bottom ? ` The bottom ${bottom} contain ${buried} hits.` : ""} Life is unknown. Assume random order.`;
+  s.why = `${hits} live hits (${total} − ${out} − ${buried}) among ${pool} unknowns (${s.ownDeck} deck + ${s.ownLife} Life − ${bottom} known bottom cards). Subtract the chance of ${rule.minimum === 2 ? "zero or one hit" : "no hits"} from 100% to get ${pct1(p)}.`;
+  return Object.assign(s, percentageChoices(p, random));
+}
+
+function readPuzzle(random) {
+  const defender = take(Object.keys(regionalDecks), 1, random)[0];
+  const enemy = {
+    rocks: rocksBoard,
+    buggy: buggyBoard,
+    enel: enelBoard,
+    franky: [
+      ["OP18-072", "Active blocker"],
+      ...rested("OP18-027", "OP18-034"),
+      ["OP18-075", "Active Stage"],
+    ],
+  }[defender];
+  const s = {
     title: "Card odds · Opponent read",
-    q: `What are the odds at least one ${c.name} is ${zone}?`,
-    setup: `${total} in the list · ${seen} accounted for. Assume the remaining cards are randomly distributed.`,
-    focus: id,
-    attacker: defender === "buggy" ? "franky" : "buggy",
     defender,
-    life,
-    hidden: hand,
-    enemyDeck: deck,
-    enemyTrash: 50 - pool - 2,
-    enemy: Object.keys(d.cards)
-      .filter((key) => key !== id && catalog.get(key).card_type === "Character")
-      .slice(0, 2)
-      .map((key) => [key, "Rested"]),
-    field: [],
-    ...percentageChoices(p),
-    why: `${remaining} remaining copies among ${pool} unknowns (${deck} deck + ${hand} hand + ${life} Life). Sampling ${sample} without replacement gives ${pct1(p)} for at least one copy.`,
+    enemy,
+    enemyDon: 1,
+    attacker: defender === "buggy" ? "rocks" : "buggy",
+    field: defender === "buggy" ? rocksBoard : buggyBoard,
+    don: 3,
   };
+  deal(s, random);
+  const list = regionalDecks[defender].cards;
+  const targets = [...new Set(s.enemyTrash)].filter((id) => list[id] >= 2);
+  const id = take(targets, 1, random)[0];
+  const seen = [...s.enemyTrash, ...ids(enemy)].filter(
+    (card) => card === id,
+  ).length;
+  const pool = s.enemyDeck + s.hidden + s.life;
+  const [zone, n] = take(
+    [
+      ["in their hand", s.hidden],
+      ["in Life", s.life],
+      ["in their next two draws", 2],
+    ],
+    1,
+    random,
+  )[0];
+  const p = searchChance(pool, list[id] - seen, n);
+  s.focus = id;
+  s.q = `What are the odds at least one ${catalog.get(id).name} is ${zone}?`;
+  s.setup = `Their list runs ${list[id]} copies. Check their board and tap Trash to count exposed copies. Assume the rest are randomly distributed.`;
+  s.why = `${seen} exposed, ${list[id] - seen} left among ${pool} unknowns (${s.enemyDeck} deck + ${s.hidden} hand + ${s.life} Life). Sampling ${n} without replacement gives ${pct1(p)}.`;
+  return Object.assign(s, percentageChoices(p, random));
 }
-let queue = [],
-  oddsRound = 0,
-  nextOdds = false;
-function matchScenario(mode) {
-  if (!queue.length) queue = [...tactics];
-  const odds = mode === "lethal" || (mode === "mixed" && nextOdds);
-  if (mode === "mixed") nextOdds = !nextOdds;
-  const s =
-    mode === "odds"
-      ? cardOdds()
-      : odds
-        ? ++oddsRound % 3 === 0
-          ? triggerPuzzle()
-          : oddsPuzzle()
-        : queue.splice(randInt(0, queue.length - 1), 1)[0]();
-  drill = s;
-  drillAnswered = false;
-  showPosition(s);
-  const answers = $("drill-buckets"),
-    feedback = $("drill-feedback");
-  answers.replaceChildren();
-  feedback.hidden = true;
-  $("drill-next").hidden = true;
-  const order = s.choices.map((_, i) => i);
-  if (!odds && mode !== "odds")
-    for (let i = order.length - 1; i > 0; i--) {
-      const j = randInt(0, i);
-      [order[i], order[j]] = [order[j], order[i]];
-    }
-  for (const i of order) {
-    const choice = button(s.choices[i], () => {
-      if (drillAnswered) return;
-      drillAnswered = true;
-      const ok = i === s.answer;
-      score(ok);
-      for (const b of answers.children) b.disabled = true;
-      choice.classList.add("picked");
-      answers.children[order.indexOf(s.answer)].classList.add("truth");
-      feedback.hidden = false;
-      feedback.className = "drill-feedback " + (ok ? "good" : "bad");
-      feedback.replaceChildren(
-        el(
-          "div",
-          "verdict",
-          (ok ? "Correct: " : "Answer: ") + s.choices[s.answer],
-        ),
-        el("div", "", s.why),
-      );
-      if (s.reveal) {
-        const cards = el("div", "reveal");
-        for (const [id, hit] of s.reveal) {
-          const tile = face(id);
-          tile.append(el("small", "", hit ? "Target" : "Other"));
-          tile.classList.toggle("hit", hit);
-          cards.append(tile);
-        }
-        feedback.append(
-          el("p", "", "Example search · tap a card to inspect"),
-          cards,
-        );
-      }
-      $("drill-next").hidden = false;
-      $("drill-next").scrollIntoView({ block: "nearest" });
-    });
-    answers.append(choice);
-  }
-}
-$("mode").onchange = renderDrillScenario;

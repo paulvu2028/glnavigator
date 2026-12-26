@@ -1,12 +1,19 @@
 "use strict";
 // The opponent's zones are mirrored, but card text stays readable from our seat.
-function face(id, note = "") {
+function face(id, note = "", attached = 0) {
   const c = catalog.get(id),
     tile = button("", () => inspect(c), "mini");
   const image = pic(c);
   image.loading = "eager";
   tile.append(image);
   tile.title = `${c.name} · ${id}${note ? " · " + note : ""}`;
+  if (attached) {
+    const stack = el("span", "attached-don");
+    for (let i = 0; i < attached; i++) stack.append(el("i"));
+    stack.append(el("b", "", `${attached} DON!!`));
+    tile.append(stack);
+    tile.title += ` · ${attached} DON!! attached`;
+  }
   if (/rested/i.test(note)) tile.classList.add("rested");
   if (/blocker/i.test(note)) tile.classList.add("blocker");
   if (note) {
@@ -15,8 +22,7 @@ function face(id, note = "") {
       .replace(/active blocker/i, "Blocker")
       .replace(/ · rested/i, " ↷")
       .replace("5-cost Stage", "Stage")
-      .replace("5K Leader", "5K")
-      .replace("6K · +1 DON!!", "6K +1");
+      .replace("5K Leader", "5K");
     tile.append(el("span", "badge", text));
   }
   return tile;
@@ -53,7 +59,7 @@ function handRow(side, opponent) {
   );
   row.append(title);
   const cards = el("div", "in-hand");
-  for (const id of side.hand || []) {
+  for (const id of opponent ? [] : side.hand || []) {
     const card = face(id);
     if (!cards.childElementCount && id === side.searcher)
       card.classList.add("searcher");
@@ -62,8 +68,7 @@ function handRow(side, opponent) {
   for (let i = 0; i < side.hidden; i++) cards.append(el("div", "card-back"));
   row.append(cards);
   if (side.searcher) row.append(el("small", "hand-tag", "Gold: searcher"));
-  else if (opponent && side.hand?.length)
-    row.append(el("small", "hand-tag", "Revealed"));
+  else if (opponent) row.append(el("small", "hand-tag", "Face down"));
   return row;
 }
 function costArea(side) {
@@ -80,6 +85,22 @@ function costArea(side) {
   }
   if (!box.childElementCount) box.textContent = "Cost area";
   return box;
+}
+$("trash-close").onclick = () => $("trash-view").close();
+function trashPile(cards, opponent) {
+  const title = opponent ? "Opponent’s trash" : "Your trash";
+  const pile = button(
+    `Trash ${cards.length}`,
+    () => {
+      $("trash-title").textContent = `${title} · ${cards.length}`;
+      $("trash-cards").replaceChildren(...cards.map((id) => face(id)));
+      $("trash-view").showModal();
+    },
+    "trash",
+  );
+  pile.title = `Inspect ${title.toLowerCase()}`;
+  pile.setAttribute("aria-label", `${title}, ${cards.length} cards`);
+  return pile;
 }
 function halfField(side, opponent) {
   const board = el("div", opponent ? "half away" : "half home");
@@ -99,7 +120,7 @@ function halfField(side, opponent) {
     characters.append(slot);
   }
   const leader = el("div", "slot captain");
-  leader.append(face(regionalDecks[side.key].leader, side.leader || "5K"));
+  leader.append(face(regionalDecks[side.key].leader, side.leader || "5K", side.leaderDon));
   const stageBox = el("div", "slot stage");
   stageBox.append(stage ? face(...stage) : el("span", "", "Stage"));
   const name = el(
@@ -117,7 +138,7 @@ function halfField(side, opponent) {
     pile("Deck", side.deck, "deck-pile"),
     el("div", "don-pile", "DON!!"),
     costArea(side),
-    el("div", "trash", side.trash == null ? "Trash" : `Trash ${side.trash}`),
+    trashPile(side.trash, opponent),
   );
   const hand = handRow(side, opponent);
   board.append(...(opponent ? [hand, zones] : [zones, hand]));
@@ -143,7 +164,6 @@ function showPosition(s) {
       {
         key: s.defender,
         field: s.enemy,
-        hand: s.enemyHand,
         hidden: s.hidden,
         life: s.life,
         deck: s.enemyDeck,
@@ -159,6 +179,7 @@ function showPosition(s) {
         field: s.field,
         hand: s.hand,
         leader: s.leader,
+        leaderDon: s.leaderDon,
         life: s.ownLife,
         deck: s.ownDeck,
         trash: s.ownTrash,
