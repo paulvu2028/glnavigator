@@ -16,7 +16,7 @@ const buggyExample = `1xOP09-042
 3xOP16-058
 4xOP09-060`;
 async function initCurve() {
-  const data = await (await fetch("static/oplay.json?v=dfc5f0fb301e")).json(),
+  const data = await (await fetch("static/oplay.json?v=f956c2875636")).json(),
     meta = data.leaders;
   const vs = $("curve-vs"),
     seat = $("curve-seat"),

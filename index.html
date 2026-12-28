@@ -274,8 +274,9 @@
     .panels { grid-template-columns: 1fr; }
   }
 </style>
-<link rel="stylesheet" href="static/table.css?v=dfc5f0fb301e">
-<link rel="stylesheet" href="static/curve.css?v=dfc5f0fb301e">
+<link rel="stylesheet" href="static/table.css?v=f956c2875636">
+<link rel="stylesheet" href="static/curve.css?v=f956c2875636">
+<link rel="stylesheet" href="static/lab.css?v=f956c2875636">
 </head>
 <body>
 
@@ -294,6 +295,8 @@
       <button class="tab" id="tab-drills" role="tab" aria-selected="true" data-view="drills-view">Drills</button>
       <button class="tab" role="tab" aria-selected="false" data-view="builder-view">Deck Builder</button>
       <button class="tab" role="tab" aria-selected="false" data-view="curve-view">Best Curve</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="lab-view">Sim Lab</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="lists-view">Lists</button>
     </nav>
 
   </div>
@@ -366,6 +369,8 @@
   </section>
   <dialog id="paste"><h2>Import deck</h2><p>Enter one card per line. Import replaces this side's deck and seen counts.</p><textarea id="decktext" rows="10" maxlength="8000" placeholder="Leader: OP18-001&#10;4x OP18-002"></textarea><p id="issue"></p><div class="line"><button id="cancel">Cancel</button><button class="gold" id="import">Import</button></div></dialog>
   <dialog id="trash-view"><div class="line"><h2 id="trash-title">Trash</h2><button class="btn btn-ghost" id="trash-close">Close</button></div><div id="trash-cards"></div></dialog>
+  <section class="view" id="lab-view" role="tabpanel" aria-label="Sim Lab"></section>
+  <section class="view" id="lists-view" role="tabpanel" aria-label="Decklists"></section>
   <section class="view active" id="drills-view" role="tabpanel" aria-label="Drills">
     <div class="drill-wrap">
       <div class="line"><h2 id="drill-title">Daily five</h2><select id="mode" aria-label="Drill type" disabled><option value="daily">Daily five</option><optgroup label="Unlimited practice"><option value="mixed">Standard mix</option><option value="board">Board decisions</option><option value="lethal">Lethal odds</option><option value="odds">Card odds</option></optgroup></select></div>
@@ -423,6 +428,7 @@ function activateTab(viewId) {
 const HASH_TO_VIEW = {
   "#search": "builder-view", "#builder": "builder-view",
   "#tracker": "builder-view", "#drills": "drills-view", "#curve": "curve-view",
+  "#lab": "lab-view", "#lists": "lists-view",
 };
 const openTracker = location.hash === "#tracker";
 if (HASH_TO_VIEW[location.hash]) activateTab(HASH_TO_VIEW[location.hash]);
@@ -481,13 +487,15 @@ function renderDrillScenario() {
 }
 
 </script>
-<script src="static/lethal.js?v=dfc5f0fb301e"></script>
-<script src="static/field.js?v=dfc5f0fb301e"></script>
-<script src="static/search-odds.js?v=dfc5f0fb301e"></script>
-<script src="static/matches.js?v=dfc5f0fb301e"></script>
-<script src="static/daily.js?v=dfc5f0fb301e"></script>
-<script src="static/curve.js?v=dfc5f0fb301e"></script>
-<script src="static/curve-page.js?v=dfc5f0fb301e"></script>
-<script src="static/builder.js?v=dfc5f0fb301e"></script>
+<script src="static/lethal.js?v=f956c2875636"></script>
+<script src="static/field.js?v=f956c2875636"></script>
+<script src="static/search-odds.js?v=f956c2875636"></script>
+<script src="static/matches.js?v=f956c2875636"></script>
+<script src="static/daily.js?v=f956c2875636"></script>
+<script src="static/curve.js?v=f956c2875636"></script>
+<script src="static/curve-page.js?v=f956c2875636"></script>
+<script src="static/builder.js?v=f956c2875636"></script>
+<script src="static/lab.js?v=f956c2875636"></script>
+<script src="static/lists.js?v=f956c2875636"></script>
 </body>
 </html>

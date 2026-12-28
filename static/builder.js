@@ -592,7 +592,7 @@ new IntersectionObserver(([entry]) => {
   $("jump").hidden = entry.isIntersecting;
 }).observe($("deck"));
 async function start() {
-  const response = await fetch("static/catalog.json?v=dfc5f0fb301e");
+  const response = await fetch("static/catalog.json?v=f956c2875636");
   const data = await response.json();
   for (const c of data.cards) {
     c.color = c.color || "";
