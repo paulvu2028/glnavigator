@@ -2,7 +2,7 @@
 /* Sim Lab: graphs for simulated games, and a form to start a new run. */
 (() => {
 const root = document.getElementById("lab-view");
-const LEADERS = {"OP09-042": "Buggy", "OP18-021": "Franky", "OP13-001": "RG Luffy", "OP17-039": "Rocks"};
+const LEADERS = {"OP09-042": "Buggy", "OP18-021": "Franky", "OP13-001": "RG Luffy", "OP17-039": "Rocks", "ST10-002": "ST10 Luffy", "OP14-001": "Law", "OP18-079": "Spandam", "ST38-001": "Crocodile", "OP13-004": "Sabo", "OP15-058": "Enel", "OP18-060": "Saint Gunko", "EB05-010": "Nico Robin"};
 // What each RG Luffy card is for, from its printed text. The measured part is added next to it.
 const WHY = {
   "EB04-002": "Digs 4 cards deep for any Straw Hat card, and unlike the other searchers it can find both a 1-cost Nami and the 4-cost Blocker Nami.",
@@ -56,7 +56,7 @@ const tip = t => `data-tip="${esc(t)}"`;
 
 // Win rates as bars from 0, with the 95% range as a thin line.
 function winChart(rows) {
-  const W = 620, L = 128, R = 50, h = 15, x = v => L + (W - L - R) * v / .8; let y = 6, s = "";
+  const W = 620, L = 150, R = 50, h = 15, x = v => L + (W - L - R) * v / .8; let y = 6, s = "";
   for (const v of [0, .2, .4, .6, .8]) s += `<line x1="${x(v)}" x2="${x(v)}" y1="0" y2="${rows.length * 54}" stroke="${v === 0 ? "var(--faint)" : "var(--grid)"}"/><text x="${x(v)}" y="${rows.length * 54 + 16}" text-anchor="middle">${v * 100}%</text>`;
   s += `<line x1="${x(.5)}" x2="${x(.5)}" y1="0" y2="${rows.length * 54}" stroke="var(--muted)" stroke-dasharray="3 4"/>`;
   for (const r of rows) {
@@ -132,9 +132,12 @@ function changes() {
   return `<div class="lab-card"><h3>What you changed</h3><p class="lab-sub">Copies compared with the standard list.</p><div class="lab-grid" style="margin:0"><div><p class="lab-sub" style="margin-bottom:8px">Added</p><div class="lab-cards">${diff.filter(x => x[1] > 0).map(x => fig(...x)).join("")}</div></div><div><p class="lab-sub" style="margin-bottom:8px">Cut</p><div class="lab-cards">${diff.filter(x => x[1] < 0).map(x => fig(...x)).join("")}</div></div></div></div>`;
 }
 
+const TURNS = [["", "all"], [", first", "first"], [", second", "second"]], MANY = 4;
+const winRows = (m, turns) => turns.map(([t, k]) => ({label: "vs " + LEADERS[m.opponent.leader] + t, mine: m.mine[k], std: m.standard[k]}));
+// With many matchups the turn order moves to the details of the chosen one.
 function winRates() {
-  const rows = result.matchups.flatMap(m => { const n = LEADERS[m.opponent.leader]; return [["", "all"], [", first", "first"], [", second", "second"]].map(([t, k]) => ({label: "vs " + n + t, mine: m.mine[k], std: m.standard[k]})); });
-  return `<div class="lab-card"><h3>Win rate by matchup and turn order</h3><p class="lab-sub">The thin line on each bar shows how far luck in the games could move it. The dashed line is an even matchup.</p>${both()}${winChart(rows)}</div>`;
+  const many = result.matchups.length > MANY, rows = result.matchups.flatMap(m => winRows(m, many ? TURNS.slice(0, 1) : TURNS));
+  return `<div class="lab-card"><h3>Win rate by matchup${many ? "" : " and turn order"}</h3><p class="lab-sub">The thin line on each bar shows how far luck in the games could move it. The dashed line is an even matchup.</p>${both()}${winChart(rows)}</div>`;
 }
 
 // Turns the measured differences into a sentence. Order: win, Life, their Life, Characters, theirs,
@@ -184,7 +187,7 @@ function details() {
   const rows = [["Average game length, in turns", a.turns.toFixed(1), b.turns.toFixed(1)], ["Average turn you win on", avg(a).toFixed(1), avg(b).toFixed(1)], ["Your attacks per game", a.attacks[0].toFixed(1), b.attacks[0].toFixed(1)],
     ["Your attacks aimed at the Leader", pct(a.atLeader[0], 0), pct(b.atLeader[0], 0)], [`${o}'s attacks per game`, a.attacks[1].toFixed(1), b.attacks[1].toFixed(1)], [`${o}'s attacks aimed at your Leader`, pct(a.atLeader[1], 0), pct(b.atLeader[1], 0)],
     ["Hands you mulligan", share(a, 0), share(b, 0)], [`Hands ${o} mulligans`, share(a, 1), share(b, 1)], ["Games ended by an empty deck", a.deckedOut, b.deckedOut]];
-  return `<div class="lab-card"><h3>When you win</h3><p class="lab-sub">Share of all games won on each turn.</p>${both()}${lengthChart(m)}</div>
+  return `${result.matchups.length > MANY ? `<div class="lab-card"><h3>Win rate against ${o} by turn order</h3>${both()}${winChart(winRows(m, TURNS))}</div>` : ""}<div class="lab-card"><h3>When you win</h3><p class="lab-sub">Share of all games won on each turn.</p>${both()}${lengthChart(m)}</div>
     <div class="lab-card"><h3>Game details</h3><div class="lab-scroll"><table><tr><th></th><th class="n">${esc(result.name)}</th><th class="n">Standard list</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("")}</table></div></div>`;
 }
 
@@ -218,7 +221,7 @@ function reality() {
       .concat(`<tr><td>vs ${n}, turns per game</td><td class="n">${s.turns.toFixed(1)}</td><td class="n">${r.tn}</td><td class="n">${(s.turns - r.tn).toFixed(1).replace("-", "\u2212")}</td><td class="n"></td></tr>`);
   });
   if (!rows.length) return "";
-  return `<div class="lab-card"><h3>How close is this to real games?</h3><p class="lab-sub">The standard list in the simulator against the same Leaders on OPlay ranked, 7 days to 27 December 2026. The players learned only from playing themselves and were never shown these numbers. OPlay covers every list people play, not only this one. Trust the comparison between your two lists more than any single win rate.</p><div class="lab-scroll"><table><tr><th>Standard list</th><th class="n">Simulated</th><th class="n">Real</th><th class="n">Gap</th><th class="n">Real games</th></tr>${rows.join("")}</table></div></div>`;
+  return `<div class="lab-card"><h3>How close is this to real games?</h3><p class="lab-sub">The standard list in the simulator against the same Leaders on OPlay ranked, 7 days to 30 December 2026. The players learned only from playing themselves and were never shown these numbers. OPlay covers every list people play, not only this one. Trust the comparison between your two lists more than any single win rate.</p><div class="lab-scroll"><table><tr><th>Standard list</th><th class="n">Simulated</th><th class="n">Real</th><th class="n">Gap</th><th class="n">Real games</th></tr>${rows.join("")}</table></div></div>`;
 }
 
 function render() {
@@ -236,7 +239,7 @@ function body() {
 }
 function form() {
   const box = document.getElementById("lab-form");
-  box.innerHTML = `<div class="lab-card"><h3>Test a decklist</h3><p class="lab-sub">Works for Buggy, Franky, RG Luffy and Rocks so far. If a card isn't in the simulator yet, you'll be told which one.</p>
+  box.innerHTML = `<div class="lab-card"><h3>Test a decklist</h3><p class="lab-sub">Works for these Leaders so far: ${Object.values(LEADERS).join(", ")}. If a card isn't in the simulator yet, you'll be told which one.</p>
     <div class="lab-grid" style="margin:0"><div><label for="lab-mine">Your list</label><textarea id="lab-mine" rows="9" maxlength="8000" placeholder="1xOP13-001&#10;4xOP01-016"></textarea></div><div><label for="lab-std">Compare with (leave empty for the standard list)</label><textarea id="lab-std" rows="9" maxlength="8000"></textarea></div></div>
     <div class="lab-row"><label style="flex:1 1 220px"><span style="white-space:nowrap">Name</span><input type="text" id="lab-name" maxlength="60" placeholder="Your list"></label></div>
     <div class="lab-row"><span class="lab-sub">Opponents</span>${Object.entries(LEADERS).map(([id, n]) => `<label><input type="checkbox" name="lab-opp" value="${id}" checked>${n}</label>`).join("")}</div>
@@ -257,7 +260,7 @@ async function poll() {
   const run = document.getElementById("lab-run"); if (run) run.disabled = j.state === "running";
   if (j.state === "running") {
     document.getElementById("lab-form").hidden = false; opened = true;
-    const f = j.total ? j.done / j.total : 0, count = j.stage === "Playing games" ? `: ${j.done.toLocaleString()} of ${j.total.toLocaleString()}` : j.stage.startsWith("Learning") ? " (about 2 minutes the first time)" : "";
+    const f = j.total ? j.done / j.total : 0, count = j.stage === "Playing games" ? `: ${j.done.toLocaleString()} of ${j.total.toLocaleString()}` : j.stage.startsWith("Learning") ? " (the first time, about 40 seconds per opponent)" : "";
     status(`<div class="lab-meter"><i style="width:${100 * f}%"></i></div><div class="lab-row" style="margin:0"><span>${esc(j.stage)}${count}</span><button class="btn btn-ghost" id="lab-stop">Stop</button></div>`);
     timer = setTimeout(poll, 1000);
   } else if (j.state === "done" && poll.active) { poll.active = false; opened = false; setup = await api("setup"); await show(j.result); }
@@ -297,7 +300,7 @@ async function open() {
   if (setup) return;
   root.innerHTML = "<p class='lab-sub'>Loading results...</p>";
   try {
-    const [s, c] = await Promise.all([api("setup"), fetch("static/catalog.json?v=f956c2875636").then(r => r.json())]);
+    const [s, c] = await Promise.all([api("setup"), fetch("static/catalog.json?v=6d36b83e19e1").then(r => r.json())]);
     setup = s; cards = Object.fromEntries(c.cards.map(x => [x.id, x]));
     if (s.results.length) await show(s.results[0].id); else render();
     if (canRun) { poll.active = true; poll(); }

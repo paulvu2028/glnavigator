@@ -2,7 +2,7 @@
 let regionalDecks;
 async function initMatches() {
   try {
-    const lists = await (await fetch("static/regionals.json?v=f956c2875636")).json();
+    const lists = await (await fetch("static/regionals.json?v=6d36b83e19e1")).json();
     for (const deck of Object.values(lists)) validateList(deck, catalog);
     regionalDecks = lists;
     $("mode").disabled = false;
